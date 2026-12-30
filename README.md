@@ -5,6 +5,7 @@
 # AE86 Trueno
 
 [![Download](https://img.shields.io/github/v/release/J1gno/AE86-Trueno?label=Download&color=f0a030)](https://github.com/J1gno/AE86-Trueno/releases/latest)
+[![Code license: GPL v3](https://img.shields.io/badge/Code%20license-GPLv3-blue.svg)](#license)
 ![Author: J1gno](https://img.shields.io/badge/Author-J1gno-58c4ff)
 ![Game: Schedule I](https://img.shields.io/badge/Game-Schedule%20I%20(IL2CPP)-2fc4b2)
 ![Loader: MelonLoader](https://img.shields.io/badge/Loader-MelonLoader%200.7.5-79e2b6)
@@ -125,5 +126,16 @@ blender -b --factory-startup -P tools/clips.py
 - **ifBars** for S1API (Forked), and **KaBooMa** for the original S1API.
 
 This mod uses the APIs of those mods and includes none of their files.
+
+## License
+
+The code in `src/`, `tools/` and `tests/` is licensed under the [GNU GPL v3.0](LICENSE).
+
+**The GPL does not cover the car model or the sounds:**
+
+- **Car model** (`assets/ae86.bin`, `assets/source/`): based on Lexyc16's model, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- **Initial D sounds** (`assets/engine_*.pcm`, `start.pcm`, `stop.pcm`, `chime.pcm`): belong to their owners, and no license is given for them here
+
+The same goes for the copies of them inside `AE86Trueno.dll`.
 
 Fan-made. Not affiliated with or endorsed by Toyota, the makers of Initial D, or TVGS.
