@@ -211,6 +211,34 @@ Ok(warning < flat && warning > idling, "the chime is heard over the engine witho
 int cabin = car.Nodes.Where(n => n.Name is "interior" or "gear_stick" or "cup" or "water" or "steering" or "needle_speed" or "needle_rpm").Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
 Ok(cabin < 16000 && car.Find("interior").Subs.Count <= 2, cabin + " triangles in the cabin");
 
+// The live glass lies on the model's mirror faces: each corner of its middle part is on the plane of the face, 1 to 3 mm in front of it.
+{
+    var body = car0.Find("body");
+    foreach (int side in new[] { -1, 1 })
+    {
+        float yaw = side * SideMirror.Yaw / 57.29578f, pitch = SideMirror.Pitch / 57.29578f;
+        var fwd = new System.Numerics.Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), -MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
+        var right = new System.Numerics.Vector3(MathF.Cos(yaw), 0f, -MathF.Sin(yaw)); var up = System.Numerics.Vector3.Cross(fwd, right);
+        var glass = new System.Numerics.Vector3(side * SideMirror.X, SideMirror.Y, SideMirror.Z) - fwd * (SideMirror.Depth / 2f + 0.001f);
+        float near = 1f, far_ = -1f;
+        foreach (var (a, b) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+        {
+            var from = glass + right * (a * 0.055f) + up * (b * 0.04f); float hit = 1f;
+            foreach (var sub in body.Subs)
+                for (int t = 0; t < sub.Tris.Length; t += 3)
+                {
+                    System.Numerics.Vector3 P(int k) { int v = sub.Tris[t + k] * 3; return new(body.Verts[v], body.Verts[v + 1], body.Verts[v + 2]); }
+                    var p0 = P(0); var e1 = P(1) - p0; var e2 = P(2) - p0; var h = System.Numerics.Vector3.Cross(fwd, e2); float det = System.Numerics.Vector3.Dot(e1, h);
+                    if (MathF.Abs(det) < 1e-9f) continue;
+                    var o = from - fwd * 0.02f - p0; float u = System.Numerics.Vector3.Dot(o, h) / det; var q = System.Numerics.Vector3.Cross(o, e1); float w = System.Numerics.Vector3.Dot(fwd, q) / det;
+                    if (u >= 0f && w >= 0f && u + w <= 1f) { float d = System.Numerics.Vector3.Dot(e2, q) / det; if (d > 0f) hit = MathF.Min(hit, d - 0.02f); }
+                }
+            near = MathF.Min(near, hit); far_ = MathF.Max(far_, hit);
+        }
+        Ok(near > 0f && far_ < 0.004f, $"{(side < 0 ? "left" : "right")} mirror glass lies {near * 1000f:F1} to {far_ * 1000f:F1} mm in front of the mirror face");
+    }
+}
+
 // The left-hand-drive car: the same parts, with the driver, wheel, gauges and pedals on the other side.
 var left = CarFile.Read(File.OpenRead("assets/ae86_left.bin"), car0);
 Ok(left.Nodes.Select(n => (n.Name, n.Parent)).SequenceEqual(car0.Nodes.Select(n => (n.Name, n.Parent))), "both cabins are made of the same parts");

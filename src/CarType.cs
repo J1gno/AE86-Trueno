@@ -238,6 +238,8 @@ namespace AE86Trueno
             // The model's wheel lies flat in its pivot, so the column is the up axis; Chassis expects forward otherwise.
             // It turns the hands with the wheel up to 90 degrees; past that they let go and the arms cross.
             p.Steering = new SteeringProfile { Path = "steering", Axis = Vector3.up, Ratio = 2.5f, Max = 70f };
+            // Only the glass of the side mirrors; cabin and windows are the model's own.
+            p.Interior = new InteriorProfile { Lining = false, Glass = null, Parts = { MirrorPlate(-1), MirrorPlate(1) } };
             for (int i = 0; i < v.Seats.Length; i++)
             {
                 var spot = file.Find("seat_" + i);
@@ -248,6 +250,14 @@ namespace AE86Trueno
             }
             return p;
         }
+
+        /// <summary>An invisible plate Chassis lays its live mirror on. It finds the two by these names, as on the game's own cars.</summary>
+        private static KitPart MirrorPlate(int side) => new()
+        {
+            Kind = "mirror", Name = side < 0 ? "Chassis_SideMirrorL" : "Chassis_SideMirrorR",
+            Position = new Vector3(side * SideMirror.X, SideMirror.Y, SideMirror.Z), Rotation = new Vector3(SideMirror.Pitch, side * SideMirror.Yaw, 0f),
+            Size = new Vector3(SideMirror.Width, SideMirror.Height, SideMirror.Depth),
+        };
 
         /// <summary>
         /// FitSeat is made for cars whose floor lies lower. Measured in game, the neck sits 0.85 m above the seat point:

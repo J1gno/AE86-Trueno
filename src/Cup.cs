@@ -68,17 +68,20 @@ namespace AE86Trueno
 
         internal void FixedUpdate(LandVehicle v)
         {
-            if (_mat == null || !_shown.isVisible) return;
+            if (_mat == null) return;
             var now = v.Velocity;
             // A crash or a teleport is no reason to spill.
             _pull = Vector3.Lerp(_pull, Vector3.ClampMagnitude((now - _speed) / Time.fixedDeltaTime, 20f), 0.2f);
             _speed = now;
         }
 
-        /// <summary>After the car has moved for this frame, or the water would trail behind its cup.</summary>
+        /// <summary>
+        /// After the car has moved for this frame, or the water would trail behind its cup. Also while the cup is out of sight:
+        /// isVisible tells about the last frame, so the first one with the cup back in view would show it empty.
+        /// </summary>
         internal void LateUpdate()
         {
-            if (_mat == null || !_shown.isVisible) return;
+            if (_mat == null) return;
             _slosh.Step(_pull.x, _pull.z, Time.deltaTime);
             var lean = _water.InverseTransformDirection(new Vector3(_slosh.X, 0f, _slosh.Z));
             float level = _water.TransformPoint(0f, Level, 0f).y;
