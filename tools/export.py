@@ -39,8 +39,8 @@ def _mesh(o, dg):
     ev.to_mesh_clear()
     return verts, subs
 
-def write(path, objects, textures):
-    """objects: parents before children. textures: {name: png path}."""
+def write(path, objects, textures, base=None):
+    """objects: parents before children. textures: {name: png path}. With base, only the parts that differ from that file are written."""
     dg = bpy.context.evaluated_depsgraph_get()
     out = [b"AE86", struct.pack("<i", 1), struct.pack("<i", len(textures))]
     for name, png in textures.items():
@@ -52,9 +52,9 @@ def write(path, objects, textures):
     for name in used:
         m = bpy.data.materials[name]
         out += [_s(name), _s(m.get("texture", "")), struct.pack("<7f", *map(_srgb, m.diffuse_color[:3]), m.diffuse_color[3], m.get("metallic", 0.0), m.get("smoothness", 0.4), m.get("emission", 0.0))]
-    names = [o.name for o in objects]
-    out.append(struct.pack("<i", len(parts)))
+    names, head, made = [o.name for o in objects], out, []
     for o, verts, subs in parts:
+        out = []
         p, q = o.location, o.rotation_quaternion if o.rotation_mode == "QUATERNION" else o.rotation_euler.to_quaternion()
         out += [_s(o.name), struct.pack("<i", names.index(o.parent.name) if o.parent else -1)]
         out.append(struct.pack("<7f", p.x, p.z, p.y, -q.x, -q.z, -q.y, q.w))
@@ -65,5 +65,9 @@ def write(path, objects, textures):
         out.append(struct.pack("<i", len(subs)))
         for name, idx in subs.items():
             out += [_s(name), struct.pack("<i", len(idx)), struct.pack("<%di" % len(idx), *idx)]
-    open(path, "wb").write(b"".join(out))
-    print("wrote %s: %d nodes, %d triangles" % (path, len(parts), sum(len(i) // 3 for _, _, s in parts for i in s.values())))
+        made.append(b"".join(out))
+    if base:
+        old = open(base, "rb").read()
+        head, made = [b"AE86", struct.pack("<3i", 1, 0, 0)], [m for m in made if m not in old]
+    open(path, "wb").write(b"".join(head + [struct.pack("<i", len(made))] + made))
+    print("wrote %s: %d of %d nodes, %d triangles" % (path, len(made), len(parts), sum(len(i) // 3 for _, _, s in parts for i in s.values())))

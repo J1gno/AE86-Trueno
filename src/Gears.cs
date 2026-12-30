@@ -36,11 +36,14 @@ namespace AE86Trueno
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void Set() => ChassisApi.SetTransmission(CarType.Code, new TransmissionProfile
+        private static void Set()
         {
-            Ratios = Gearbox.Ratios, ReverseRatio = 3.484f, IdleRpm = Gearbox.Idle, RedlineRpm = Gearbox.Limit,
-            Lever = new LeverProfile { Path = "gear_stick" },
-        });
+            foreach (string code in CarType.Codes) ChassisApi.SetTransmission(code, new TransmissionProfile
+            {
+                Ratios = Gearbox.Ratios, ReverseRatio = 3.484f, IdleRpm = Gearbox.Idle, RedlineRpm = Gearbox.Limit,
+                Lever = new LeverProfile { Path = "gear_stick" },
+            });
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool On(LandVehicle v) => ChassisApi.HasGears(v);

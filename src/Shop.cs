@@ -19,7 +19,7 @@ namespace AE86Trueno
         private const string StockText = "Back to stock. Free, no refund.";
         private const string Panda = "242427," + TuningFinish.Classic;
 
-        /// <summary>Takumi's car: white over black, black bonnet, tofu shop lettering on the driver's door.</summary>
+        /// <summary>Takumi's car: white over black, black bonnet, tofu shop lettering on the right door.</summary>
         private static readonly (string Key, string Value)[] Takumi = { ("paint", ""), ("paint2", Panda), (Options.Hood, "black"), (Options.Livery, "on") };
 
         internal static void Register()
@@ -30,7 +30,7 @@ namespace AE86Trueno
                 Look("Livery", "ae86_plain", "Stock", StockText, 0, Door,
                     // A second paint the player bought stays.
                     v => ChassisApi.GetTuning(v, "paint2") == Panda ? new[] { (Options.Livery, ""), (Options.Hood, ""), ("paint2", "") } : new[] { (Options.Livery, ""), (Options.Hood, "") }),
-                Look("Livery", "ae86_takumi", "Tofu Shop", "White over black, shop name on the driver's door.", 0, Door, _ => Takumi),
+                Look("Livery", "ae86_takumi", "Tofu Shop", "White over black, shop name on the right door.", 0, Door, _ => Takumi),
             });
             Join("looks", _ => new[]
             {
@@ -53,10 +53,10 @@ namespace AE86Trueno
             var stock = AccessTools.Field(typeof(BodyshopApi).Assembly.GetType("MarcosBodyshop.Builtin.Trunk"), "Stock")?.GetValue(null) as Dictionary<string, int>;
             var c = BodyshopApi.Category("trunk");
             if (stock == null || c == null) { Core.Log.Warning("Marco's Bodyshop changed its trunk upgrades; the AE86 goes without them."); return; }
-            stock[CarType.Code] = CarType.TrunkSlots;
-            foreach (string id in TrunkParts) if (ChassisApi.TuningPartById(id) is { } p) p.Fits[CarType.Code] = new PartFit();
+            foreach (string code in CarType.Codes) stock[code] = CarType.TrunkSlots;
+            foreach (string id in TrunkParts) if (ChassisApi.TuningPartById(id) is { } p) foreach (string code in CarType.Codes) p.Fits[code] = new PartFit();
             var own = c.Entries;
-            c.Entries = v => v.VehicleCode != CarType.Code ? own(v) : own(v).Select(e =>
+            c.Entries = v => !CarType.Is(v) ? own(v) : own(v).Select(e =>
             {
                 if (!TrunkParts.Contains(e.Id)) return e;
                 var fit = e.Apply;
@@ -77,7 +77,7 @@ namespace AE86Trueno
             var c = BodyshopApi.Category(id);
             if (c == null) { Core.Log.Warning("Marco's Bodyshop has no category '" + id + "'; the AE86's own parts for it are missing."); return; }
             var own = c.Entries;
-            c.Entries = v => v.VehicleCode == CarType.Code ? own(v).Concat(mine(v)) : own(v);
+            c.Entries = v => CarType.Is(v) ? own(v).Concat(mine(v)) : own(v);
         }
 
         private static BodyshopEntry Part(string group, string id, string label, string text, int price, string key, string value, Func<LandVehicle, CameraShot?> camera)

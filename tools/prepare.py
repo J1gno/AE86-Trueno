@@ -1,5 +1,6 @@
 """Turns Lexyc16's AE86 (assets/source/*.glb, CC BY 4.0) into the game car.
 Run from the project folder: blender -b --factory-startup -P tools/prepare.py -- assets/ae86.bin [check.blend]
+And then for the left-hand-drive car, of which only the parts that differ are written: ... -- assets/ae86_left.bin --left [check.blend]
 
 Splits pop-ups, bonnet, lamps and wheels, adds an interior, spoilers and a lip, turns the door lettering into
 geometry, packs the few textures into one 1024 px atlas and makes two simpler versions for distance."""
@@ -11,6 +12,8 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
 import cabin, export
 args = sys.argv[sys.argv.index("--") + 1:]
+LEFT = "--left" in args; args = [a for a in args if a != "--left"]
+DRIVER = -1 if LEFT else 1  # the side the driver sits on
 SRC = os.path.join(HERE, "..", "assets", "source", "toyota_corolla_ae86_trueno.glb")
 TMP = bpy.app.tempdir
 FOLD = 66  # degrees between raised and closed pop-ups; Core.FoldAngle in the mod
@@ -414,7 +417,7 @@ water = pivot(join("water", kit), (CUP[0], CUP[1], CUP[2] + (.0045 + .119) / 2))
 for o in (cup, water): o.data.materials[0] = bpy.data.materials["cup"]
 add((-.030, -.30, .358), (.030, -.10, .372), bevel=.005, uv=SW["black"])
 rod((0, -.26, .362), (0, -.12, .432), .010, SW["black"]); turned([(0, .010), (.006, .0165), (.115, .0155), (.123, .011), (.124, .006), (.136, .006)], (0, -.12, .432), (0, .895, .447), DARK, 12)
-for x, z, h in ((.245, .315, .055), (.345, .315, .055), (.450, .290, .105)):
+for x, z, h in ((.435, .315, .055), (.335, .315, .055), (.230, .290, .105)) if LEFT else ((.245, .315, .055), (.345, .315, .055), (.450, .290, .105)):  # clutch left, throttle right; the left-hand cabin is turned over below
     add((x - .028, .735, z), (x + .028, .748, z + h), bevel=.004, uv=SW["black"], shear=.45); add((x - .006, .77, z + h * .8), (x + .006, .782, .60), uv=SW["metal"])
 rod((.34, .385, .668), (.34, .60, .580), .043, DARK, 12, .055)
 for k in (-1, 1): rod((.34 + k * .035, .405, .665), (.34 + k * .140, .392, .690), .0055, SW["black"]); rod((.34 + k * .112, .3955, .684), (.34 + k * .150, .391, .692), .009, SW["black"])
@@ -423,6 +426,15 @@ for k in (-1, 1): rod((.34 + k * .035, .405, .665), (.34 + k * .140, .392, .690)
 add((-.115, .195, 1.098), (.115, .222, 1.160), bevel=.010, uv=SW["black"], rot=((0, .21, 1.13), -8)); add((-.105, .191, 1.104), (.105, .196, 1.154), uv=SW["glassy"], rot=((0, .21, 1.13), -8)); rod((0, .215, 1.15), (0, .235, 1.205), .007, SW["black"])
 for k in (-1, 1): add((min(k * .09, k * .46), -.005, 1.220), (max(k * .09, k * .46), .130, 1.234), bevel=.006, uv=SW["roof"], rot=((0, .06, 1.228), -6))
 add((-.05, -.18, 1.252), (.05, -.10, 1.276), bevel=.005, uv=TRIM)
+if LEFT:
+    # The cabin changes sides. Pictures move over instead of being mirrored, or the gauges would read backwards.
+    for o in kit:
+        if o.data.name.split(".")[0] in cabin.PARTS:
+            xs_ = [v.co.x for v in o.data.vertices]; o.data.transform(Matrix.Translation((-(min(xs_) + max(xs_)), 0, 0)))
+        else:
+            for v in o.data.vertices: v.co.x = -v.co.x
+            o.data.flip_normals()
+    for o in (cup, water): o.location.x = -o.location.x
 interior = join("interior", kit)
 kit = []
 # The clock's digits as bars of their own, so they stay sharp: seven each (top, then clockwise, the middle one last), and the
@@ -440,7 +452,7 @@ clock = bpy.data.objects.new("clock", me); col.objects.link(clock); me.materials
 lit = [0] * 7 + [0, 1, 1, 0, 0, 1, 1] + [1, 1, 1, 1, 0, 0, 1] + [1, 1, 0, 1, 1, 0, 1] + [1, 1]
 for p in me.polygons:
     for l in p.loop_indices: uv[l].uv = SW["orange" if lit[p.index] else "off"]
-pivot(clock, (-.050, .5675, .790))
+pivot(clock, (-.050, .5675, .790)); clock.location.x *= DRIVER
 # Nothing may show through the shell. Several rays each way, because single ones slip through the door gaps.
 skin = (raw["Object_4"], raw["Object_5"], raw["Object_9"], big, low_panels, hood, hatch_glass, *hatch)
 def covered(p, d): return any(o.ray_cast(p + Vector(j), d)[0] for j in ((0, 0, 0), (0, .03, 0), (0, -.03, 0), (0, .05, .02), (0, -.05, -.02)) for o in skin)
@@ -492,7 +504,7 @@ for n, g in (("needle_speed", cabin.SPEED), ("needle_rpm", cabin.REVS)):
     o = join(n, [solid(n, "gauges", [tuple(p + Vector((0, 0, z))) for z in (.002, .0032) for p in v], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], uv=SW["orange"]),
                  solid("h", "gauges", [(x, y, z) for z in (0, .0045) for x, y in hub], [tuple(range(11, -1, -1)), tuple(range(12, 24))] + [(i, (i + 1) % 12, 12 + (i + 1) % 12, 12 + i) for i in range(12)], uv=SW["black"])])
     w, h = cabin.PARTS["cluster"][2:]; t = g["at"][1] / h
-    o.location = (.172 + .376 * g["at"][0] / w, .578 + .036 * t - .0015, .678 + .168 * t); o.rotation_euler = (math.atan2(.168, .036), 0, 0); needles.append(o)
+    o.location = ((-.548 if LEFT else .172) + .376 * g["at"][0] / w, .578 + .036 * t - .0015, .678 + .168 * t); o.rotation_euler = (math.atan2(.168, .036), 0, 0); needles.append(o)
 
 # steering wheel, in its own space: column along +z
 v, f = [], []; N, M = 40, 10
@@ -574,8 +586,9 @@ for s, k in (("l", -1), ("r", 1)):
     paint(lid2, "paint"); nodes += [e] + [pivot(o, e.location, e) for o in (lid, lid2, lens)]
 nodes += [gate, glass, pivot(ducktail, hinge, gate), pivot(wing, hinge, gate), clock, hood, hood_paint, brake, reverse, fog, livery, lip, interior, gear_stick, cup, water]
 for n, o in ind.items(): o.name = n; nodes.append(o)
-steering.location = (.34, .31, .70); steering.rotation_euler = (math.radians(68), 0, 0); nodes += [steering] + needles
+steering.location = (DRIVER * .34, .31, .70); steering.rotation_euler = (math.radians(68), 0, 0); nodes += [steering] + needles
 for i, (x, y, z) in enumerate(((.34, -.073, .155), (-.34, -.073, .155), (.30, -.78, .155), (-.30, -.78, .155))):
+    x *= DRIVER
     e = bpy.data.objects.new("seat_%d" % i, None); col.objects.link(e); e.location = (x, y, z); nodes.append(e)
 def lathe(name, material, profile, n=32):
     """profile: (x, radius) pairs turned around the axle."""
@@ -628,7 +641,7 @@ for m in (bpy.data.materials["atlas"], bpy.data.materials["gauges"], bpy.data.ma
 im.pack()
 bpy.context.view_layer.update()
 for o in nodes: print("NODE %-18s %5d" % (o.name, sum(len(p.vertices) - 2 for p in o.data.polygons) if o.type == "MESH" else 0))
-export.write(args[0], nodes, {"atlas": png})
+export.write(args[0], nodes, {"atlas": png}, os.path.join(HERE, "..", "assets", "ae86.bin") if LEFT else None)
 if len(args) > 1:
     keep = {o.name for o in nodes}
     for o in list(bpy.data.objects):

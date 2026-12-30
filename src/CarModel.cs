@@ -12,11 +12,14 @@ namespace AE86Trueno
     internal static class CarModel
     {
         internal const string Root = "AE86";
+        /// <summary>The right-hand-drive car, and the same car with its cabin on the other side. Parts, materials and textures are alike.</summary>
         internal static CarFile File { get; private set; }
+        internal static CarFile Left { get; private set; }
 
         private static readonly Dictionary<string, Material> _mats = new();
 
-        private static Mesh _clock;
+        private static readonly Dictionary<CarFile.Node, Mesh> _meshes = new();
+        private static readonly List<(CarFile.Node Node, Mesh Mesh)> _clocks = new();
         private static int _time = -1;
 
         internal static Material Mat(string name) => _mats[name];
@@ -27,10 +30,40 @@ namespace AE86Trueno
         {
             using var s = Resource("ae86.bin");
             File = CarFile.Read(s);
+            using var l = Resource("ae86_left.bin");
+            Left = CarFile.Read(l, File);
         }
 
-        /// <summary>Builds the model below <paramref name="parent"/>. Every car the game clones from it shares meshes and materials.</summary>
-        internal static Dictionary<string, Transform> Build(Transform parent, int layer, Material donor)
+        /// <summary>Builds the model below <paramref name="parent"/>. Every car shares meshes and materials, both cabins too.</summary>
+        internal static Dictionary<string, Transform> Build(CarFile file, Transform parent, int layer, Material donor)
+        {
+            if (_mats.Count == 0) Materials(donor);
+            var made = new Transform[file.Nodes.Count];
+            var byName = new Dictionary<string, Transform>();
+            for (int i = 0; i < made.Length; i++)
+            {
+                var n = file.Nodes[i];
+                var go = new GameObject(n.Name) { layer = layer };
+                var t = go.transform;
+                t.SetParent(n.Parent < 0 ? parent : made[n.Parent], false);
+                t.localPosition = new Vector3(n.Pos[0], n.Pos[1], n.Pos[2]);
+                t.localRotation = new Quaternion(n.Rot[0], n.Rot[1], n.Rot[2], n.Rot[3]);
+                made[i] = byName[n.Name] = t;
+                if (n.Verts.Length == 0) continue;
+                if (!_meshes.TryGetValue(n, out var mesh))
+                {
+                    _meshes[n] = mesh = Mesh(n);
+                    if (n.Name == "clock") { _clocks.Add((n, mesh)); _time = -1; }
+                }
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mats = new Il2CppReferenceArray<Material>(n.Subs.Count);
+                for (int m = 0; m < mats.Length; m++) mats[m] = _mats[n.Subs[m].Mat];
+                go.AddComponent<MeshRenderer>().sharedMaterials = mats;
+            }
+            return byName;
+        }
+
+        private static void Materials(Material donor)
         {
             var textures = new Dictionary<string, Texture2D>();
             foreach (var t in File.Textures)
@@ -60,37 +93,20 @@ namespace AE86Trueno
             var amber = _mats["amber_on"] = Keep(new Material(_mats["amber"]) { name = "amber_on" });
             amber.EnableKeyword("_EMISSION");
             amber.SetColor("_EmissionColor", new Color(1f, 0.42f, 0f) * 4f);
-
-            var made = new Transform[File.Nodes.Count];
-            var byName = new Dictionary<string, Transform>();
-            for (int i = 0; i < made.Length; i++)
-            {
-                var n = File.Nodes[i];
-                var go = new GameObject(n.Name) { layer = layer };
-                var t = go.transform;
-                t.SetParent(n.Parent < 0 ? parent : made[n.Parent], false);
-                t.localPosition = new Vector3(n.Pos[0], n.Pos[1], n.Pos[2]);
-                t.localRotation = new Quaternion(n.Rot[0], n.Rot[1], n.Rot[2], n.Rot[3]);
-                made[i] = byName[n.Name] = t;
-                if (n.Verts.Length == 0) continue;
-                var mesh = go.AddComponent<MeshFilter>().sharedMesh = Mesh(n);
-                if (n.Name == "clock") { _clock = mesh; _time = -1; }
-                var mats = new Il2CppReferenceArray<Material>(n.Subs.Count);
-                for (int m = 0; m < mats.Length; m++) mats[m] = _mats[n.Subs[m].Mat];
-                go.AddComponent<MeshRenderer>().sharedMaterials = mats;
-            }
-            return byName;
         }
 
-        /// <summary>All cars share the clock's mesh, so one change a minute sets every clock.</summary>
+        /// <summary>All cars with the same cabin share the clock's mesh, so one change a minute sets every clock.</summary>
         internal static void SetClock(int time)
         {
-            if (time == _time || _clock == null) return;
+            if (time == _time) return;
             _time = time;
-            var to = Clock.Uvs(File.Find("clock"), time);
-            var uv = new Il2CppStructArray<Vector2>(to.Length / 2);
-            for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(to[i * 2], to[i * 2 + 1]);
-            _clock.uv = uv;
+            foreach (var (node, mesh) in _clocks)
+            {
+                var to = Clock.Uvs(node, time);
+                var uv = new Il2CppStructArray<Vector2>(to.Length / 2);
+                for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(to[i * 2], to[i * 2 + 1]);
+                mesh.uv = uv;
+            }
         }
 
         /// <summary>The settings of the game's own car glass (Car_Glass), so the shader variant is sure to be in the build.</summary>

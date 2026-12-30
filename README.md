@@ -12,7 +12,7 @@
 
 *Don't spill the water.*
 
-A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. Jeremy sells it for **$18,000**.
+A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. Jeremy sells it for **$18,000**, with the wheel on the right or on the left.
 
 ---
 
@@ -21,6 +21,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 - **Two ways to drive:** casual mode is smooth and easy to park, drift mode lets the back end go
 - **Pop-up headlights** that rise and fold away, plus fog lamps on the same key
 - **A full interior:** striped cloth seats, a wheel that turns, a working speedometer and rev counter, and a clock that shows the game's time
+- **Two cabins:** right-hand drive like the real car (`AE86`), or left-hand drive (`AE86 LHD`). They drive and customize the same
 - **The paper cup of water** on the dash, which sloshes as you drive
 - **A trunk that opens** and shows what's inside
 - **Sounds from Initial D:** engine, starter and the speed chime above 105 km/h
@@ -81,7 +82,7 @@ Performance upgrades change how the car drives, never how it looks.
 
 ## Good to know
 
-- **Co-op:** made to work in co-op, but not tested there yet. Every player needs the same version.
+- **Co-op:** tested with two players on one PC, driving and riding along, but not yet over the internet. Every player needs the same version.
 - **Gears:** the car is ready for automatic and manual shifting, but the public Chassis 1.16.2 has no gears yet. For now it drives like the game's own cars.
 - **Found a bug?** [Open an issue](https://github.com/J1gno/AE86-Trueno/issues) and attach `MelonLoader\Latest.log`.
 
@@ -105,6 +106,7 @@ The car and its sounds are already in `assets/`. To make them again:
 ```
 python tools/cabin.py
 blender -b --factory-startup -P tools/prepare.py -- assets/ae86.bin
+blender -b --factory-startup -P tools/prepare.py -- assets/ae86_left.bin --left
 python tools/chime.py
 blender -b --factory-startup -P tools/clips.py
 ```
@@ -133,7 +135,7 @@ The code in `src/`, `tools/` and `tests/` is licensed under the [GNU GPL v3.0](L
 
 **The GPL does not cover the car model or the sounds:**
 
-- **Car model** (`assets/ae86.bin`, `assets/source/`): based on Lexyc16's model, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- **Car model** (`assets/ae86.bin`, `assets/ae86_left.bin`, `assets/source/`): based on Lexyc16's model, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - **Initial D sounds** (`assets/engine_*.pcm`, `start.pcm`, `stop.pcm`, `chime.pcm`): belong to their owners, and no license is given for them here
 
 The same goes for the copies of them inside `AE86Trueno.dll`.

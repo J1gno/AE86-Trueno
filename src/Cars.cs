@@ -243,7 +243,7 @@ namespace AE86Trueno
             _all.RemoveAll(c => c.V == null);
             foreach (var v in NetworkSingleton<VehicleManager>.Instance.AllVehicles)
             {
-                if (v == null || v.VehicleCode != CarType.Code || _all.Exists(c => c.V == v)) continue;
+                if (!CarType.Is(v) || _all.Exists(c => c.V == v)) continue;
                 try { _all.Add(new Car(v)); }
                 catch (Exception e) { Core.Log.Error("An AE86 could not be set up: " + e); _nextScan = float.MaxValue; return; }
             }

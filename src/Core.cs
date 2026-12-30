@@ -48,7 +48,7 @@ namespace AE86Trueno
             Log.Msg(HasShop ? "Livery is under Paint and body parts are under Lights & Looks at Marco's." : "Marco's Bodyshop is not installed; the car stays plain white.");
         }
 
-        private static bool Drives(KeyHintContext c) => c.Driver && c.Vehicle != null && c.Vehicle.VehicleCode == CarType.Code;
+        private static bool Drives(KeyHintContext c) => c.Driver && CarType.Is(c.Vehicle);
 
         private static bool Drifts(KeyHintContext c) => ChassisApi.InstalledPart(c.Vehicle, CarType.DriftSlot) == CarType.DriftPart;
 

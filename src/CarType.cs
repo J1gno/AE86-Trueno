@@ -20,7 +20,12 @@ namespace AE86Trueno
     /// <summary>The vehicle type: a Shitbox underneath (same size, four seats), the AE86 on top.</summary>
     internal static class CarType
     {
-        internal const string Code = "ae86_trueno", Name = "AE86", DriftPart = "ae86_drift", DriftSlot = "ae86_mode", FogBeam = "fog_beam";
+        internal const string DriftPart = "ae86_drift", DriftSlot = "ae86_mode", FogBeam = "fog_beam";
+        /// <summary>Right-hand drive, as in Japan, and left-hand drive. Two cars to the game, so dealer, saves and co-op know which one it is.</summary>
+        private const string Right = "ae86_trueno", Left = "ae86_trueno_left";
+        internal static readonly string[] Codes = { Right, Left };
+        private static string NameOf(string code) => code == Left ? "AE86 LHD" : "AE86";
+        internal static bool Is(LandVehicle v) => v != null && Codes.Contains(v.VehicleCode);
         private const float Price = 18000f;
         /// <summary>The Shitbox's own, which this car inherits.</summary>
         internal const int TrunkSlots = 5;
@@ -29,20 +34,24 @@ namespace AE86Trueno
 
         internal static void Register()
         {
-            VehicleRegistry.RegisterType(new VehicleTypeDefinition { Code = Code, BaseCode = "shitbox", Name = Name, Price = Price, TopSpeed = 85f, OnBuild = Dress });
+            foreach (string code in Codes)
+            {
+                VehicleRegistry.RegisterType(new VehicleTypeDefinition { Code = code, BaseCode = "shitbox", Name = NameOf(code), Price = Price, TopSpeed = 85f, OnBuild = root => Dress(root, code) });
+                ChassisApi.SetPaintTargets(code, v => PaintSlots(v.transform));
+            }
             VehicleRegistry.OnTypesRegistered += NameIt;
 
             ChassisApi.RegisterTuningPart(new TuningPart
             {
                 Id = DriftPart, Slot = DriftSlot, Label = "Drift Mode", Stats = new TuningStats { Torque = 1.15f, Steer = 1.45f },
-                Fits = new Dictionary<string, PartFit> { [Code] = new PartFit() },
+                Fits = Codes.ToDictionary(c => c, _ => new PartFit()),
             });
-            ChassisApi.SetPaintTargets(Code, v => PaintSlots(v.transform));
             Gears.Register();
         }
 
-        private static void Dress(GameObject root)
+        private static void Dress(GameObject root, string code)
         {
+            var file = code == Left ? CarModel.Left : CarModel.File;
             var v = root.GetComponent<LandVehicle>();
             var lights = root.GetComponent<VehicleLights>();
             var old = root.transform.Find("Shitbox");
@@ -55,7 +64,7 @@ namespace AE86Trueno
             model.transform.localPosition = new Vector3(0f, Ground, 0f);
             // Chassis takes the first LOD group it finds for the body, and the wheels have their own.
             model.transform.SetAsFirstSibling();
-            var node = CarModel.Build(model.transform, root.layer, paint);
+            var node = CarModel.Build(file, model.transform, root.layer, paint);
             EngineSound.Mute(root);
 
             Wheels(v, node);
@@ -96,8 +105,8 @@ namespace AE86Trueno
             // Bare until Car looks up what this one has.
             foreach (var n in node)
                 if (n.Key is "spoiler_1" or "spoiler_2" or "lip_1" or "livery" or "hood_black" or "lid_black_l" or "lid_black_r") n.Value.gameObject.SetActive(false);
-            ChassisApi.Register(Profile(v, model.transform, node));
-            Core.Log.Msg("AE86 built: " + node.Count + " parts.");
+            ChassisApi.Register(Profile(code, file, v, model.transform, node));
+            Core.Log.Msg(NameOf(code) + " built: " + node.Count + " parts.");
         }
 
         private static void Wheels(LandVehicle v, Dictionary<string, Transform> node)
@@ -221,9 +230,9 @@ namespace AE86Trueno
             group.RecalculateBounds();
         }
 
-        private static ChassisProfile Profile(LandVehicle v, Transform model, Dictionary<string, Transform> node)
+        private static ChassisProfile Profile(string code, CarFile file, LandVehicle v, Transform model, Dictionary<string, Transform> node)
         {
-            var p = new ChassisProfile { Code = Code, Frame = CarModel.Root, Lamps = new LampProfile() };
+            var p = new ChassisProfile { Code = code, Frame = CarModel.Root, Lamps = new LampProfile() };
             // Without names Chassis still handles the switch and leaves the lamps to this mod.
             if (!Signals.Own) { p.Lamps.Left.Add("lamp_ind_l"); p.Lamps.Right.Add("lamp_ind_r"); }
             // The model's wheel lies flat in its pivot, so the column is the up axis; Chassis expects forward otherwise.
@@ -231,7 +240,7 @@ namespace AE86Trueno
             p.Steering = new SteeringProfile { Path = "steering", Axis = Vector3.up, Ratio = 2.5f, Max = 70f };
             for (int i = 0; i < v.Seats.Length; i++)
             {
-                var spot = CarModel.File.Find("seat_" + i);
+                var spot = file.Find("seat_" + i);
                 if (spot != null) v.Seats[i].transform.position = model.TransformPoint(spot.Pos[0], spot.Pos[1], spot.Pos[2]);
                 var seat = ChassisApi.FitSeat(v, i, model, i == 0 ? node["steering"] : null);
                 if (spot != null) Fit(seat, new Vector3(spot.Pos[0], spot.Pos[1], spot.Pos[2]), i < 2);
@@ -276,24 +285,28 @@ namespace AE86Trueno
             {
                 foreach (var p in Il2CppScheduleOne.DevUtilities.NetworkSingleton<VehicleManager>.Instance.VehiclePrefabs)
                 {
-                    if (p.VehicleCode != Code) continue;
+                    if (!Is(p)) continue;
                     var donor = Il2CppScheduleOne.DevUtilities.NetworkSingleton<VehicleManager>.Instance.GetVehiclePrefab("shitbox");
                     var table = donor._localizedName.TableReference;
                     var strings = LocalizationSettings.StringDatabase.GetTable(table);
-                    if (strings.GetEntry(Code) == null) strings.AddEntry(Code, Name);
-                    p._localizedName = new LocalizedString { TableReference = table, TableEntryReference = Code };
+                    if (strings.GetEntry(p.VehicleCode) == null) strings.AddEntry(p.VehicleCode, NameOf(p.VehicleCode));
+                    p._localizedName = new LocalizedString { TableReference = table, TableEntryReference = p.VehicleCode };
                 }
             }
             catch (Exception e) { Core.Log.Error("The car keeps the Shitbox's name: " + e); }
         }
 
-        /// <summary>Puts the car on Jeremy's list. True once it is there.</summary>
+        /// <summary>Puts both cars on Jeremy's list. True once they are there.</summary>
         internal static bool ListAtDealer()
         {
             var talk = Object.FindObjectOfType<DialogueHandler_VehicleSalesman>(true);
             if (talk == null || talk.Salesman == null) return false;
-            foreach (var l in talk.Salesman.Listings) if (l.vehicleCode == Code) return true;
-            talk.Salesman.Listings.Add(new Jeremy.DealershipListing { vehicleCode = Code });
+            foreach (string code in Codes)
+            {
+                bool there = false;
+                foreach (var l in talk.Salesman.Listings) there |= l.vehicleCode == code;
+                if (!there) talk.Salesman.Listings.Add(new Jeremy.DealershipListing { vehicleCode = code });
+            }
             Core.Log.Msg("Jeremy sells the AE86 now.");
             return true;
         }

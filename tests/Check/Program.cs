@@ -210,6 +210,14 @@ Ok(warning < flat && warning > idling, "the chime is heard over the engine witho
 
 int cabin = car.Nodes.Where(n => n.Name is "interior" or "gear_stick" or "cup" or "water" or "steering" or "needle_speed" or "needle_rpm").Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
 Ok(cabin < 16000 && car.Find("interior").Subs.Count <= 2, cabin + " triangles in the cabin");
+
+// The left-hand-drive car: the same parts, with the driver, wheel, gauges and pedals on the other side.
+var left = CarFile.Read(File.OpenRead("assets/ae86_left.bin"), car0);
+Ok(left.Nodes.Select(n => (n.Name, n.Parent)).SequenceEqual(car0.Nodes.Select(n => (n.Name, n.Parent))), "both cabins are made of the same parts");
+Ok(left.Nodes.Zip(car0.Nodes).All(p => p.First.Subs.Select(s => s.Mat).SequenceEqual(p.Second.Subs.Select(s => s.Mat))), "with the same materials");
+Ok(new[] { "steering", "seat_0", "needle_speed", "needle_rpm" }.All(n => car0.Find(n).Pos[0] > 0.1f && left.Find(n).Pos[0] < -0.1f), "the driver sits on the left");
+Ok(new[] { "body", "gear_stick", "wheel_fl", "livery" }.All(n => ReferenceEquals(left.Find(n), car0.Find(n))), "the outside is shared, not stored twice");
+Ok(left.Nodes.All(n => n.Subs.All(s => s.Tris.All(i => i >= 0 && i < n.Verts.Length / 3)) && n.Verts.All(float.IsFinite)), "its triangles are sound");
 int far = car.Nodes.Where(n => !n.Name.StartsWith("needle") && n.Name is not ("clock" or "gear_stick" or "cup" or "water")).Where(n => n.Name.EndsWith("@2") || !n.Name.Contains('@') && car.Find(n.Name + "@2") == null).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
 Ok(far < 7000, far + " triangles from afar");
 int lod0 = car.Nodes.Where(n => !n.Name.Contains('@')).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
