@@ -118,7 +118,7 @@ blender -b --factory-startup -P tools/clips.py
 - **Car model:** based on [Toyota Corolla AE86 Trueno](https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea)
   by **Lexyc16**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: scaled, split into moving parts,
   new interior, tyres, spoilers and front lip, taller cabin, lettering turned into geometry, textures reduced, simpler versions for distance.
-- **Engine, starter, engine stop and speed chime:** from the anime **Initial D First Stage** (Studio Comet and Studio Gallop), after the manga by
+- **Engine, starter, engine stop and speed chime:** from the anime **Initial D** (Studio Comet and Studio Gallop), after the manga by
   **Shuichi Shigeno** (Kodansha). All rights belong to them and their partners, and the clips state no licence. They were uploaded to the
   [Initial D Wiki](https://initiald.fandom.com/wiki/Takumi_Fujiwara%27s_Toyota_AE86) by **MrGuardrail**. According to the wiki, the
   engine is that of Hot Version's AE86 demo car. Changes: cut, evened out in speed and loudness, looped.
