@@ -22,6 +22,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 - **Pop-up headlights** that rise and fold away, plus fog lamps on the same key
 - **A full interior:** striped cloth seats, a wheel that turns, a working speedometer and rev counter, and a clock that shows the game's time
 - **Two cabins:** right-hand drive like the real car (`AE86`), or left-hand drive (`AE86 LHD`). They drive and customize the same
+- **Side mirrors that work** in both cabins. Chassis's Mirrors setting turns them on or off
 - **The paper cup of water** on the dash, which sloshes as you drive
 - **A trunk that opens** and shows what's inside
 - **Sounds from Initial D:** engine, starter and the speed chime above 105 km/h
