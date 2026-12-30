@@ -1,0 +1,129 @@
+<p align="center">
+  <img src="release/images/1-cover.jpg" alt="AE86 Trueno by J1gno, a car mod for Schedule I" width="100%" />
+</p>
+
+# AE86 Trueno
+
+[![Download](https://img.shields.io/github/v/release/J1gno/AE86-Trueno?label=Download&color=f0a030)](https://github.com/J1gno/AE86-Trueno/releases/latest)
+![Author: J1gno](https://img.shields.io/badge/Author-J1gno-58c4ff)
+![Game: Schedule I](https://img.shields.io/badge/Game-Schedule%20I%20(IL2CPP)-2fc4b2)
+![Loader: MelonLoader](https://img.shields.io/badge/Loader-MelonLoader%200.7.5-79e2b6)
+
+*Don't spill the water.*
+
+A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. Jeremy sells it for **$18,000**.
+
+---
+
+## What you get
+
+- **Two ways to drive:** casual mode is smooth and easy to park, drift mode lets the back end go
+- **Pop-up headlights** that rise and fold away, plus fog lamps on the same key
+- **A full interior:** striped cloth seats, a wheel that turns, a working speedometer and rev counter, and a clock that shows the game's time
+- **The paper cup of water** on the dash, which sloshes as you drive
+- **A trunk that opens** and shows what's inside
+- **Sounds from Initial D:** engine, starter and the speed chime above 105 km/h
+- **Easy on your PC:** about 35,000 triangles up close, simpler versions further away, and less than 1 MB of textures
+
+## Gallery
+
+| | |
+|:---:|:---:|
+| ![Front, at sunset](release/images/2-front.jpg) | ![Rear](release/images/5-rear.jpg) |
+| ![Pop-up headlights and fog lamps](release/images/4-popups.jpg) | ![Driver's view](release/images/6-inside.jpg) |
+| ![Trunk open](release/images/8-trunk.jpg) | ![At night](release/images/9-night.jpg) |
+
+## Installation
+
+1. Install what the mod needs:
+
+   | Needs | Version |
+   |:---|:---|
+   | Schedule I, the normal (IL2CPP) version | |
+   | [MelonLoader](https://melonwiki.xyz/) | 0.7.5 |
+   | [S1API (Forked)](https://www.nexusmods.com/schedule1/mods/1194) | 3.3.0 or newer |
+   | [Chassis](https://www.nexusmods.com/schedule1/mods/2918) | 1.16.2 or newer |
+   | *Optional:* [Marco's Bodyshop](https://www.nexusmods.com/schedule1/mods/2987), for customizing | 1.5.1 or newer |
+   | *Optional:* [Sideload](https://www.nexusmods.com/schedule1/mods/2360), needed by the Bodyshop | 1.37.0 or newer |
+
+2. Download the zip from the [latest release](https://github.com/J1gno/AE86-Trueno/releases/latest).
+3. Put `AE86Trueno.dll` in the game's `Mods` folder.
+4. Start the game and visit Jeremy.
+
+> [!WARNING]
+> Back up your save before you remove the mod. Without it the game can't load your AE86 or what's in its trunk.
+
+## Controls
+
+| Key | Action |
+|:---|:---|
+| **`B`** | Switch between casual and drift mode. The mode shows under your speed |
+| **Your headlight key** | Headlights, then fog lamps too, then all off |
+| **Handbrake** | Starts a slide in drift mode |
+
+To drift, hold the throttle and steer into the corner, then let go of the steering to straighten out.
+The drift key and the chime can be changed in `UserData\MelonPreferences.cfg`, under `AE86Trueno`.
+
+## Customizing
+
+<p align="center">
+  <img src="release/images/10-stock.jpg" alt="The AE86 in plain white, as Jeremy sells it" width="70%" />
+</p>
+
+The car comes in plain white. With Marco's Bodyshop installed, everything is in Marco's own menus:
+
+- **Paint > Livery:** the black and white Tofu Shop look
+- **Lights & Looks:** bonnet, spoilers and front lip
+- Paint, underglow, trunk upgrades and performance upgrades
+
+Performance upgrades change how the car drives, never how it looks.
+
+## Good to know
+
+- **Co-op:** made to work in co-op, but not tested there yet. Every player needs the same version.
+- **Gears:** the car is ready for automatic and manual shifting, but the public Chassis 1.16.2 has no gears yet. For now it drives like the game's own cars.
+- **Found a bug?** [Open an issue](https://github.com/J1gno/AE86-Trueno/issues) and attach `MelonLoader\Latest.log`.
+
+## Building
+
+<details>
+<summary>For developers</summary>
+
+```
+dotnet run --project tests/Check
+dotnet build -c Release
+```
+
+You need the .NET 10 SDK and the game with MelonLoader, S1API, Chassis and Marco's Bodyshop installed. If the game isn't in the
+default Steam folder, add `-p:GameDir="<your Schedule I folder>"`.
+
+The build also needs a Chassis with gears (`ChassisApi.SetTransmission`), which isn't public yet. The finished mod runs fine with 1.16.2.
+
+The car and its sounds are already in `assets/`. To make them again:
+
+```
+python tools/cabin.py
+blender -b --factory-startup -P tools/prepare.py -- assets/ae86.bin
+python tools/chime.py
+blender -b --factory-startup -P tools/clips.py
+```
+
+`tools/clips.py` reads the original recordings from a `sounds/` folder, which is not included here.
+
+</details>
+
+## Credits
+
+- **Car model:** based on [Toyota Corolla AE86 Trueno](https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea)
+  by **Lexyc16**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: scaled, split into moving parts,
+  new interior, tyres, spoilers and front lip, taller cabin, lettering turned into geometry, textures reduced, simpler versions for distance.
+- **Engine, starter, engine stop and speed chime:** from the anime **Initial D First Stage** (Studio Comet and Studio Gallop), after the manga by
+  **Shuichi Shigeno** (Kodansha). All rights belong to them and their partners, and the clips state no licence. They were uploaded to the
+  [Initial D Wiki](https://initiald.fandom.com/wiki/Takumi_Fujiwara%27s_Toyota_AE86) by **MrGuardrail**. According to the wiki, the
+  engine is that of Hot Version's AE86 demo car. Changes: cut, evened out in speed and loudness, looped.
+- **DooDesch** for Chassis, Marco's Bodyshop and Sideload.
+- **ifBars** for S1API (Forked), and **KaBooMa** for the original S1API.
+
+This mod uses the APIs of those mods and includes none of their files.
+
+Fan-made. Not affiliated with or endorsed by Toyota, the makers of Initial D, or TVGS.
