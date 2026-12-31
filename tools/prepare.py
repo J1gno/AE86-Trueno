@@ -10,12 +10,13 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
-import cabin, export
+import bay, cabin, export
 args = sys.argv[sys.argv.index("--") + 1:]
 LEFT = "--left" in args; args = [a for a in args if a != "--left"]
 DRIVER = -1 if LEFT else 1  # the side the driver sits on
 SRC = os.path.join(HERE, "..", "assets", "source", "toyota_corolla_ae86_trueno.glb")
 TMP = bpy.app.tempdir
+OPEN = 50  # degrees the bonnet opens; Bay.HoodAngle in the mod
 FOLD = 66  # degrees between raised and closed pop-ups; Core.FoldAngle in the mod
 # The game's people are large: seated, their hair ends 1.2 m above the seat point (measured in game). The car grows to the
 # height of the game's own Shitbox (1.45 m), part of it by a taller cabin above the belt line.
@@ -41,6 +42,7 @@ def mat(name, rgb, metallic=0., smooth=.4, a=1., tex="", emission=0.):
 for m in list(bpy.data.materials): m.name = "src_" + m.name
 mat("paint", (.93, .93, .91), .0, .72); mat("paint2", (.93, .93, .91), .0, .72); mat("bonnet", (.018, .018, .02), .0, .6); mat("black", (.022, .022, .024), .0, .3)
 mat("tyre", (.03, .03, .032), .0, .15); mat("rim", (.10, .10, .105), .75, .55); mat("glass", (.03, .035, .04), .0, .95, .5)
+mat("engine", (1, 1, 1), .0, .42, tex="engine"); mat("engine_metal", (1, 1, 1), .55, .48, tex="engine"); mat("belt", (1, 1, 1), .0, .25, tex="belt")
 mat("amber", (.85, .30, .02), .0, .8); mat("lens", (.75, .76, .78), .1, .85); mat("cup", (.90, .89, .86), .0, .25); mat("atlas", (1, 1, 1), .0, .30, tex="atlas"); mat("gauges", (1, 1, 1), .0, .5, tex="atlas", emission=.7); mat("clock", (1, 1, 1), .0, .3, tex="atlas", emission=1.8)
 
 # ---- helpers ------------------------------------------------------------------------------------------------------
@@ -143,6 +145,11 @@ def sweep(name, material, path, profile, uv=None):
     f += [tuple(range(n)), tuple((len(path) - 1) * n + j for j in range(n))]
     return solid(name, material, v, f, uv=uv)
 
+def lathe(name, material, profile, n=32):
+    """profile: (x, radius) pairs turned around the axle."""
+    m = len(profile); v = [(x, r * math.cos(a), r * math.sin(a)) for a in (2 * math.pi * i / n for i in range(n)) for x, r in profile]
+    return solid(name, material, v, [(i * m + j, i * m + (j + 1) % m, ((i + 1) % n) * m + (j + 1) % m, ((i + 1) % n) * m + j) for i in range(n) for j in range(m)])
+
 # ---- atlas: rear lamps, plate, interior colours -------------------------------------------------------------------
 ATLAS = np.zeros((cabin.SIZE, cabin.SIZE, 4), np.float32); ATLAS[..., 3] = 1
 def pixels(i): return np.array(i.pixels[:], np.float32).reshape(i.size[1], i.size[0], 4)
@@ -164,7 +171,8 @@ def pack(image, objs, x, y, w, h, pad=.004):
 sheet = pixels(bpy.data.images.load(os.path.join(HERE, "..", "assets", "cabin.png"))); on = sheet[..., 3] > .5; ATLAS[on, :3] = sheet[on, :3]
 SW = {}
 for i, (n, c) in enumerate({"dark": (.17, .17, .18), "mid": (.24, .24, .25), "trim": (.42, .42, .42), "black": (.085, .085, .09), "carpet": (.13, .13, .14), "metal": (.55, .55, .57),
-                            "roof": (.60, .55, .46), "orange": (1., .62, .18), "glassy": (.34, .38, .42), "off": (0, 0, 0)}.items()):
+                            "roof": (.60, .55, .46), "orange": (1., .62, .18), "glassy": (.34, .38, .42), "off": (0, 0, 0),
+                            "rubber": (.055, .055, .06), "iron": (.20, .19, .18), "white": (.80, .80, .76), "red": (.62, .06, .05), "blue": (.07, .16, .42), "yellow": (.85, .62, .10)}.items()):
     ATLAS[0:64, i * 64:i * 64 + 64, :3] = c; SW[n] = ((i * 64 + 32) / cabin.SIZE, 32 / cabin.SIZE)
 images = {i.name: i for i in bpy.data.images}
 pack(images["Image_0"], [raw["Object_6"], raw["Object_12"]], 0, 768, 1024, 192)
@@ -183,6 +191,8 @@ hatch = [paint(cut("Object_4", lambda lo, hi: near(lo.y, -2.03) and near(hi.y, -
          paint(cut("Object_5", lambda lo, hi: near(lo.y, -1.79) and near(hi.y, -1.04)), "black")]
 hatch_glass = paint(cut("Object_9", lambda lo, hi: near(lo.y, -1.76) and near(hi.y, -1.07)), "glass")
 hood = cut("Object_5", lambda f: f.normal.z > .55 and .70 < f.calc_center_median().y < 1.99 and abs(f.calc_center_median().x) < .70 and f.calc_center_median().z > .52, False)
+# The floors under the pop-ups have the bonnet's colour but stay when it opens.
+raw["hood"] = hood; nose = cut("hood", lambda lo, hi: hi.z < .58)
 ind = {}
 for s, k in (("l", -1), ("r", 1)):
     side = lambda lo, hi, k=k: (lo.x + hi.x) * k > .1
@@ -435,8 +445,19 @@ if LEFT:
             for v in o.data.vertices: v.co.x = -v.co.x
             o.data.flip_normals()
     for o in (cup, water): o.location.x = -o.location.x
+# The ignition lock on the right of the column, in both cabins, and the key in it: a part of its own that Chassis turns, half-way here.
+LOCK, OUT = Vector((DRIVER * .34 + .124, .408, .646)), Vector((.30, -.92, .25)).normalized(); foot = LOCK - OUT * .076
+rod(tuple(Vector((DRIVER * .34 + .02, .478, .632))), tuple(foot + OUT * .012), .020, SW["black"], 8); turned([(0, .019), (.070, .0185), (.074, .016), (.074, 0)], foot, OUT, SW["black"], 10)
+turned([(0, 0), (0, .0145), (.003, .0145), (.004, .0125), (.0025, .0115), (.0025, 0)], LOCK - OUT * .0025, OUT, SW["metal"], 10)
 interior = join("interior", kit)
 kit = []
+side = OUT.cross(Vector((0, 0, 1))).normalized(); tall = side.cross(OUT)
+def blade(m, outline, half): kit.append(solid("k", "atlas", [tuple(LOCK + OUT * a + tall * b + side * h) for h in (-half, half) for a, b in outline], [tuple(range(len(outline))), tuple(range(len(outline), 2 * len(outline)))] + [(i, (i + 1) % len(outline), len(outline) + (i + 1) % len(outline), len(outline) + i) for i in range(len(outline))], uv=SW[m], smooth=30))
+blade("metal", [(-.004, -.0042), (.016, -.0042), (.016, .0042), (-.004, .0042)], .0011)
+blade("metal", [(.013, -.006), (.017, -.0130), (.027, -.0155), (.037, -.0130), (.043, -.007), (.0445, 0), (.043, .007), (.037, .0130), (.027, .0155), (.017, .0130), (.013, .006)], .0020)
+turned([(0, .0036), (.0044, .0036), (.0044, 0)], tuple(LOCK + OUT * .037 - side * .0022), tuple(side), SW["black"], 8)
+key = pivot(join("ignition_key", kit), LOCK); kit = []
+lock = bpy.data.objects.new("ignition_lock", None); col.objects.link(lock); lock.location = LOCK  # what Chassis finds under the crosshair
 # The clock's digits as bars of their own, so they stay sharp: seven each (top, then clockwise, the middle one last), and the
 # colon's two dots. src/Clock.cs lights them; here they show 4:32.
 def bars(x, z, w, h, t):
@@ -574,7 +595,27 @@ glass = paint(raw["Object_9"], "glass"); glass.name = "glass"
 # The hatch swings on the rear edge of the roof and takes its glass and spoiler along.
 front = max((v.co for v in hatch[0].data.vertices), key=lambda p: p.y); hinge = Vector((0, front.y, front.z - .01))
 gate = pivot(join("hatch", hatch + [hatch_glass]), hinge)
+HINGE = Vector((0, .715, .868))
+# The bonnet's inside: its skin a finger's width lower and turned over, closed along the edge.
+under = dup(hood, "hood_under"); weld(under, 1e-3, 40); bm = bmesh.new(); bm.from_mesh(under.data); skin = bm.faces[:]; low = {v for f in skin for v in f.verts}
+edge = [f for f in bmesh.ops.extrude_edge_only(bm, edges=[e for e in bm.edges if e.is_boundary])["geom"] if isinstance(f, bmesh.types.BMFace)]
+for v in low: v.co += Vector((-.006 * max(-1, min(1, v.co.x / .2)), 0, -.012))
+bm.normal_update(); mid = Vector((0, 1.3))
+bmesh.ops.reverse_faces(bm, faces=skin + [f for f in edge if f.normal.xy.dot(f.calc_center_median().xy - mid) < 0]); bm.to_mesh(under.data); bm.free(); paint(under, "black")
+inside = BVHTree.FromPolygons([v.co for v in under.data.vertices], [p.vertices for p in under.data.polygons])
+def below(x, y): return inside.ray_cast(Vector((x, y, 0)), Vector((0, 0, 1)))[0]
+# Pressed frame: a rail round the edge and two braces, following the skin.
+ribs = []
+for way in ([(k * .57, .78 + i * .092) for i in range(11)] for k in (-1, 1)), ([(-.57 + i * .114, y) for i in range(11)] for y in (.80, 1.68)), ([(k * (.50 - i * .046), .84 + i * .080) for i in range(11)] for k in (-1, 1)):
+    for path in way:
+        p = [below(*q) for q in path]; d = (p[-1] - p[0]).normalized(); w = Vector((-d.y, d.x, 0)).normalized() * .024; n = len(p)
+        v = [q + e for q in p for e in (-w, -w * .6 - Vector((0, 0, .009)), w * .6 - Vector((0, 0, .009)), w)]
+        o = solid("rib", "atlas", [tuple(q) for q in v], [(i * 4 + j, i * 4 + j + 1, i * 4 + 5 + j, i * 4 + 4 + j) for i in range(n - 1) for j in range(3)], uv=SW["dark"], smooth=25)
+        if sum(f.normal.z * f.area for f in o.data.polygons) > 0: o.data.flip_normals()
+        ribs.append(o)
+under = join("hood_under", [under] + ribs)
 hood.name = "hood_black"; paint(hood, "bonnet"); hood_paint = paint(dup(hood, "hood_paint"), "paint")
+nose.name = "nose_black"; paint(nose, "bonnet"); nose_paint = paint(dup(nose, "nose_paint"), "paint")
 reverse.name = "lamp_reverse"
 nodes = [body]
 # The hinge that carries the lid's rear edge from where it is raised to the edge of the bonnet, turned by FOLD.
@@ -584,16 +625,25 @@ for s, k in (("l", -1), ("r", 1)):
     e = bpy.data.objects.new("popup_" + s, None); col.objects.link(e); e.location = (k * .495, at.x, at.y)
     lid, lens = pop[s]; lid2 = dup(lid, "lid_paint_" + s); lid.name = "lid_black_" + s; lens.name = "lamp_head_" + s
     paint(lid2, "paint"); nodes += [e] + [pivot(o, e.location, e) for o in (lid, lid2, lens)]
-nodes += [gate, glass, pivot(ducktail, hinge, gate), pivot(wing, hinge, gate), clock, hood, hood_paint, brake, reverse, fog, livery, lip, interior, gear_stick, cup, water]
+lid = bpy.data.objects.new("hood", None); col.objects.link(lid); lid.location = HINGE
+under_hood = bay.build(solid, block, lathe, join); motor = under_hood["motor"]
+engine_png = os.path.join(TMP, "engine.png"); bay.bake(under_hood, None if LEFT else engine_png)
+if LEFT:
+    for v in under_hood["bay_side"].data.vertices: v.co.x = -v.co.x
+    under_hood["bay_side"].data.flip_normals()
+# Where the prop rod meets the open bonnet: the point as far from the rod's foot as the rod is long, on the nose side.
+swing = Matrix.Rotation(math.radians(OPEN), 3, "X")
+hook = min((below(bay.ROD.x, 1.25 + i * .001) for i in range(450)), key=lambda p: abs((HINGE + swing @ (p - HINGE) - bay.ROD).length - bay.ROD_LONG))
+print("ROD meets the bonnet at", tuple(round(c, 3) for c in hook), "off by %.4f" % ((HINGE + swing @ (hook - HINGE) - bay.ROD).length - bay.ROD_LONG))
+peg = bpy.data.objects.new("hood_hook", None); col.objects.link(peg); peg.parent = lid; peg.location = hook - HINGE
+nodes += [lid, peg] + [pivot(o, HINGE, lid) for o in (hood, hood_paint, under)] + [nose, nose_paint, under_hood["bay"]] + [pivot(under_hood[n], at, under_hood["bay"]) for n, at in (("bay_side", (0, 0, 0)), ("rod", bay.ROD), ("motor", bay.AXIS))]
+nodes += [pivot(under_hood[n], at, motor) for n, at in (("belt", bay.CRANK), ("belt_ac", bay.CRANK), ("fan", bay.FAN), ("pulley_crank", bay.CRANK), ("pulley_alt", bay.ALT), ("pulley_ac", bay.AC))]
+nodes += [gate, glass, pivot(ducktail, hinge, gate), pivot(wing, hinge, gate), clock, brake, reverse, fog, livery, lip, interior, key, lock, gear_stick, cup, water]
 for n, o in ind.items(): o.name = n; nodes.append(o)
 steering.location = (DRIVER * .34, .31, .70); steering.rotation_euler = (math.radians(68), 0, 0); nodes += [steering] + needles
 for i, (x, y, z) in enumerate(((.34, -.073, .155), (-.34, -.073, .155), (.30, -.78, .155), (-.30, -.78, .155))):
     x *= DRIVER
     e = bpy.data.objects.new("seat_%d" % i, None); col.objects.link(e); e.location = (x, y, z); nodes.append(e)
-def lathe(name, material, profile, n=32):
-    """profile: (x, radius) pairs turned around the axle."""
-    m = len(profile); v = [(x, r * math.cos(a), r * math.sin(a)) for a in (2 * math.pi * i / n for i in range(n)) for x, r in profile]
-    return solid(name, material, v, [(i * m + j, i * m + (j + 1) % m, ((i + 1) % n) * m + (j + 1) % m, ((i + 1) % n) * m + j) for i in range(n) for j in range(m)])
 for n in ("fl", "fr", "rl", "rr"):
     ids, at = wheels[n]
     # The source tyre's tread has holes when seen from one side only; a turned tyre has none and is lighter.
@@ -622,7 +672,7 @@ def lod(o, ratios, angle=0, drop=0):
         if angle: flatten(n, angle * i)
         if drop: bare(n, drop)
         simplify(n, r); nodes.append(n)
-lod(body, (1, .8), 4); lod(interior, (.25,), drop=.17); weld(interior_far, 1e-4, 40); flatten(interior_far, 25); simplify(interior_far, .45); interior_far.parent = interior; nodes.append(interior_far); lod(steering, (.25, .08)); lod(livery, (.6, .1)); lod(hood, (.5, .25)); lod(hood_paint, (.5, .25))
+lod(body, (1, .8), 4); lod(interior, (.25,), drop=.17); weld(interior_far, 1e-4, 40); flatten(interior_far, 25); simplify(interior_far, .45); interior_far.parent = interior; nodes.append(interior_far); lod(steering, (.25, .08)); lod(livery, (.6, .1)); lod(hood, (.5, .25)); lod(hood_paint, (.5, .25)); lod(under_hood["bay"], (.45, .1), drop=.035); lod(motor, (.4, .08), drop=.035)
 for n in ("fl", "fr", "rl", "rr"): lod(bpy.data.objects["wheel_" + n], (.5, .2)); lod(bpy.data.objects["rim_" + n], (.6, .25))
 
 lod(gate, (1, .8), 4)
@@ -639,9 +689,15 @@ for o in nodes:
 im = bpy.data.images.new("atlas", cabin.SIZE, cabin.SIZE); im.pixels = ATLAS.ravel().tolist(); png = os.path.join(TMP, "atlas.png"); im.filepath_raw = png; im.file_format = "PNG"; im.save()
 for m in (bpy.data.materials["atlas"], bpy.data.materials["gauges"], bpy.data.materials["clock"]): t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = im; m.node_tree.links.new(t.outputs[0], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
 im.pack()
+# The fan belt's picture: ribs, and pale print that shows it running.
+strip = np.ones((8, 128, 4), np.float32); strip[..., :3] = .055; strip[:, ::8, :3] = strip[:, 1::8, :3] = .10; strip[2:6, 20:58, :3] = .42; strip[2:6, 30:34, :3] = strip[2:6, 44:47, :3] = .055
+bl = bpy.data.images.new("belt", 128, 8); bl.pixels = strip.ravel().tolist(); belt_png = os.path.join(TMP, "belt.png"); bl.filepath_raw = belt_png; bl.file_format = "PNG"; bl.save(); bl.pack()
+m = bpy.data.materials["belt"]; t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = bl; m.node_tree.links.new(t.outputs[0], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+if not LEFT:
+    for n in ("engine", "engine_metal"): m = bpy.data.materials[n]; t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images["engine"]; m.node_tree.links.new(t.outputs[0], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
 bpy.context.view_layer.update()
 for o in nodes: print("NODE %-18s %5d" % (o.name, sum(len(p.vertices) - 2 for p in o.data.polygons) if o.type == "MESH" else 0))
-export.write(args[0], nodes, {"atlas": png}, os.path.join(HERE, "..", "assets", "ae86.bin") if LEFT else None)
+export.write(args[0], nodes, {} if LEFT else {"atlas": png, "belt": belt_png, "engine": engine_png}, os.path.join(HERE, "..", "assets", "ae86.bin") if LEFT else None)
 if len(args) > 1:
     keep = {o.name for o in nodes}
     for o in list(bpy.data.objects):

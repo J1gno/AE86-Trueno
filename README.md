@@ -26,8 +26,10 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 - **Side mirrors that work** in both cabins. Chassis's Mirrors setting turns them on or off
 - **The paper cup of water** on the dash, which sloshes as you drive
 - **A trunk that opens** and shows what's inside
+- **A key in the ignition:** turn it to start or stop the engine. Get out with the key on and the engine keeps running
+- **A hood that opens** on a detailed twin cam engine with turning belts, pulleys and fan. The hood closes when you drive off
 - **Sounds from Initial D:** engine, starter and the speed chime above 105 km/h
-- **Easy on your PC:** about 35,000 triangles up close, simpler versions further away, and less than 1 MB of textures
+- **Easy on your PC:** about 35,000 triangles up close, 52,000 more only while the hood is open, simpler versions further away, and less than 1 MB of textures
 
 ## Gallery
 
@@ -61,6 +63,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 
 | Key | Action |
 |:---|:---|
+| **`I`**, or click the key | Start or stop the engine. The car doesn't start by itself |
 | **`B`** | Switch between casual and drift mode. The mode shows under your speed |
 | **`U`** | Switch between automatic and manual shifting |
 | **`Left Shift`** / **`C`** | Shift up / down in manual |
@@ -70,7 +73,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 To drift, hold the throttle and steer into the corner, then let go of the steering to straighten out.
 In manual, shift into R to go backwards: the forward key then drives backwards and the other one brakes.
 
-The drift key and the chime can be changed in `UserData\MelonPreferences.cfg`, under `AE86Trueno`. The gear keys belong to Chassis and are in the same file, under `Chassis`.
+The drift key and the chime can be changed in `UserData\MelonPreferences.cfg`, under `AE86Trueno`. The ignition and gear keys belong to Chassis and are in the same file, under `Chassis`.
 
 ## Customizing
 
@@ -123,7 +126,7 @@ blender -b --factory-startup -P tools/clips.py
 
 - **Car model:** based on [Toyota Corolla AE86 Trueno](https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea)
   by **Lexyc16**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: scaled, split into moving parts,
-  new interior, tyres, spoilers and front lip, taller cabin, lettering turned into geometry, textures reduced, simpler versions for distance.
+  new interior, engine bay and engine, tyres, spoilers and front lip, taller cabin, lettering turned into geometry, textures reduced, simpler versions for distance.
 - **Engine, starter, engine stop and speed chime:** from the anime **Initial D** (Studio Comet and Studio Gallop), after the manga by
   **Shuichi Shigeno** (Kodansha). All rights belong to them and their partners, and the clips state no licence. They were uploaded to the
   [Initial D Wiki](https://initiald.fandom.com/wiki/Takumi_Fujiwara%27s_Toyota_AE86) by **MrGuardrail**. According to the wiki, the

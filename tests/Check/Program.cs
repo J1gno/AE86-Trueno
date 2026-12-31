@@ -132,13 +132,49 @@ var rimAt = car.Find("steering").Verts; float Size(int a) => rimAt.Where((_, i) 
 Ok(MathF.Abs(Size(0) - Size(2)) < 0.01f && Size(1) < Size(0) * 0.7f && cs.Contains("Path = \"steering\", Axis = Vector3.up"), "the steering wheel turns about its column");
 var white = car.Mats.First(m => m.Name == "paint"); var second = car.Mats.First(m => m.Name == "paint2");
 Ok(white.R > 0.9f && second.R == white.R && second.B == white.B, "a new car is white all over");
-foreach (string p in new[] { "livery", "hood_black", "hood_paint", "lip_1", "hatch", "clock", "popup_l", "popup_r" })
+foreach (string p in new[] { "livery", "hood", "bay", "lip_1", "hatch", "clock", "popup_l", "popup_r" })
     Ok(car.Find(p)?.Parent == -1, p + " sits directly under the car, where the mod looks for it");
 foreach (string l in new[] { "lamp_head_l", "lamp_head_r", "lamp_brake", "lamp_reverse", "lamp_ind_l", "lamp_ind_r", "lamp_fog" })
     Ok(car.Find(l)?.Subs.Count == 1, l + " has the one material the game swaps");
 foreach (string m in new[] { "lens", "atlas", "rim", "paint", "paint2", "bonnet", "glass" }) Ok(car.Mats.Any(x => x.Name == m), "has material " + m);
 Ok(System.Text.RegularExpressions.Regex.Match(File.ReadAllText("tools/prepare.py"), @"FOLD = (\d+)").Groups[1].Value
     == System.Text.RegularExpressions.Regex.Match(File.ReadAllText("src/Core.cs"), @"FoldAngle = (\d+)").Groups[1].Value, "model and mod fold the pop-ups by the same angle");
+// The bonnet and what is under it.
+{
+    string bayCs = File.ReadAllText("src/Bay.cs"); float opens = float.Parse(System.Text.RegularExpressions.Regex.Match(bayCs, @"HoodAngle = (\d+)f").Groups[1].Value);
+    Ok(System.Text.RegularExpressions.Regex.Match(File.ReadAllText("tools/prepare.py"), @"OPEN = (\d+)").Groups[1].Value == opens.ToString("F0"), "model and mod open the bonnet by the same angle");
+    foreach (var (part, on) in new[] { ("hood_black", "hood"), ("hood_paint", "hood"), ("hood_under", "hood"), ("hood_hook", "hood"), ("rod", "bay"), ("bay_side", "bay"), ("motor", "bay"), ("belt", "motor"), ("belt_ac", "motor"), ("pulley_ac", "motor"), ("fan", "motor"), ("pulley_crank", "motor"), ("pulley_alt", "motor") })
+        Ok(car.Find(part) is { } n && n.Parent >= 0 && car.Nodes[n.Parent].Name == on && n.Rot[3] == 1f, part + " hangs on the " + on);
+    System.Numerics.Vector3 At(string n) => new(car.Find(n).Pos[0], car.Find(n).Pos[1], car.Find(n).Pos[2]);
+    var up = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitX, -opens * MathF.PI / 180f);
+    var tip = At("hood") + System.Numerics.Vector3.Transform(At("hood_hook"), up); float rodLong = car.Find("rod").Verts.Where((_, i) => i % 3 == 0).Max();
+    Ok(MathF.Abs((tip - At("rod")).Length() - rodLong) < 0.003f, $"the {rodLong * 100:F0} cm prop rod reaches the open bonnet at {tip.Y:F2} m");
+    var lid = car.Find("hood_paint"); float front = Enumerable.Range(0, lid.Verts.Length / 3).Max(i => System.Numerics.Vector3.Transform(new(lid.Verts[i * 3], lid.Verts[i * 3 + 1], lid.Verts[i * 3 + 2]), up).Y) + At("hood").Y;
+    Ok(front is > 1.6f and < 2.1f, $"the open bonnet stands {front:F2} m high");
+    // Closed, nothing pokes through: every point of the bay lies below the bonnet's skin above it.
+    var skin = car.Find("hood_paint"); var hinge = At("hood"); float worst = 9f; string who = "";
+    foreach (string part in new[] { "bay", "bay_side", "motor", "fan", "rod", "belt", "belt_ac", "pulley_alt" })
+    {
+        var n = car.Find(part); var at = At(part); for (int p = n.Parent; p >= 0; p = car.Nodes[p].Parent) at += new System.Numerics.Vector3(car.Nodes[p].Pos[0], car.Nodes[p].Pos[1], car.Nodes[p].Pos[2]);
+        for (int i = 0; i < n.Verts.Length; i += 3)
+        {
+            float x = n.Verts[i] + at.X - hinge.X, y = n.Verts[i + 1] + at.Y - hinge.Y, z = n.Verts[i + 2] + at.Z - hinge.Z;
+            foreach (var sub in skin.Subs)
+                for (int t = 0; t < sub.Tris.Length; t += 3)
+                {
+                    int a = sub.Tris[t] * 3, b = sub.Tris[t + 1] * 3, c = sub.Tris[t + 2] * 3; float[] s = skin.Verts;
+                    float d = (s[b + 2] - s[c + 2]) * (s[a] - s[c]) + (s[c] - s[b]) * (s[a + 2] - s[c + 2]); if (MathF.Abs(d) < 1e-9f) continue;
+                    float u = ((s[b + 2] - s[c + 2]) * (x - s[c]) + (s[c] - s[b]) * (z - s[c + 2])) / d, w = ((s[c + 2] - s[a + 2]) * (x - s[c]) + (s[a] - s[c]) * (z - s[c + 2])) / d;
+                    if (u < 0f || w < 0f || u + w > 1f) continue;
+                    float gap = u * s[a + 1] + w * s[b + 1] + (1f - u - w) * s[c + 1] - y; if (gap < worst) { worst = gap; who = part; }
+                }
+        }
+    }
+    Ok(worst > 0f, $"nothing under the closed bonnet pokes through it; the closest, on the {who}, is {worst * 1000f:F0} mm below");
+    int Tris(string n) => car.Find(n).Subs.Sum(s => s.Tris.Length / 3);
+    int bay = new[] { "bay", "bay_side", "motor", "belt", "belt_ac", "fan", "pulley_crank", "pulley_alt", "pulley_ac", "rod", "hood_under" }.Sum(Tris);
+    Ok(bay < 60000 && Tris("bay@2") + Tris("motor@2") < 3000, bay + " triangles under the open bonnet, none while it is closed");
+}
 string dials = File.ReadAllText("tools/cabin.py");
 Ok(dials.Contains($"sweep={Gauges.SpeedSweep:F0}, last={Gauges.SpeedLast:F0})") && dials.Contains($"sweep={Gauges.RevsSweep:F0}, last={Gauges.RevsLast / 1000f:F0})"), "needles and dials use the same scale");
 Ok(Gauges.Speed(0f) == 0f && Gauges.Speed(90f) == 115f && Gauges.Revs(4000f) == 105f && Gauges.Speed(500f) < 240f, "needles point at the right numbers");
@@ -172,6 +208,18 @@ var stick = car.Find("gear_stick"); float knob = stick.Verts.Where((_, i) => i %
 Ok(stick.Parent == -1 && stick.Rot[3] == 1f && stick.Subs.Count == 1 && MathF.Abs(stick.Pos[0]) < 0.01f && car.Find("seat_0").Pos[0] > 0.3f, "the gear lever stands in the middle, on the driver's left");
 Ok(stick.Verts.Where((_, i) => i % 3 == 1).Min() is > -0.02f and < 0.01f && knob is > 0.15f and < 0.25f && stick.Pos[1] < 0.384f * 1.1f, $"it turns about its foot inside the boot, the knob {knob * 100:F0} cm above");
 Ok(File.ReadAllText("src/Gears.cs").Contains("Path = \"gear_stick\""), "and the mod names it to Chassis");
+
+// The ignition key: a part of its own in both cabins, on the right of the column, standing out of the lock along the axis it turns about.
+{
+    string ign = File.ReadAllText("src/Ignition.cs"); var a = System.Text.RegularExpressions.Regex.Match(ign, @"Axis = new Vector3\((-?[\d.]+)f, (-?[\d.]+)f, (-?[\d.]+)f\)");
+    var axis = System.Numerics.Vector3.Normalize(new(float.Parse(a.Groups[1].Value), float.Parse(a.Groups[2].Value), float.Parse(a.Groups[3].Value)));
+    foreach (var cabinFile in new[] { car0, CarFile.Read(File.OpenRead("assets/ae86_left.bin"), car0) })
+    {
+        var key_ = cabinFile.Find("ignition_key"); var wheel = cabinFile.Find("steering"); float along = -9f, off = 0f;
+        for (int i = 0; i < key_.Verts.Length; i += 3) { var p = new System.Numerics.Vector3(key_.Verts[i], key_.Verts[i + 1], key_.Verts[i + 2]); float d = System.Numerics.Vector3.Dot(p, axis); along = MathF.Max(along, d); off = MathF.Max(off, (p - axis * d).Length()); }
+        Ok(key_.Parent == -1 && cabinFile.Find("ignition_lock").Pos.SequenceEqual(key_.Pos) && key_.Pos[0] - wheel.Pos[0] is > 0.1f and < 0.17f && along is > 0.04f and < 0.06f && off < 0.02f, $"the key is {(key_.Pos[0] - wheel.Pos[0]) * 100:F0} cm right of the wheel's middle and turns in the lock without wobbling");
+    }
+}
 
 // The cup of water on the dash: left of the clock, the water inside it, and it swings without running over.
 var cup = car.Find("cup"); var water = car.Find("water");
@@ -243,11 +291,12 @@ Ok(cabin < 16000 && car.Find("interior").Subs.Count <= 2, cabin + " triangles in
 var left = CarFile.Read(File.OpenRead("assets/ae86_left.bin"), car0);
 Ok(left.Nodes.Select(n => (n.Name, n.Parent)).SequenceEqual(car0.Nodes.Select(n => (n.Name, n.Parent))), "both cabins are made of the same parts");
 Ok(left.Nodes.Zip(car0.Nodes).All(p => p.First.Subs.Select(s => s.Mat).SequenceEqual(p.Second.Subs.Select(s => s.Mat))), "with the same materials");
+Ok(!ReferenceEquals(left.Find("bay_side"), car0.Find("bay_side")), "the brake servo changes sides with the driver");
 Ok(new[] { "steering", "seat_0", "needle_speed", "needle_rpm" }.All(n => car0.Find(n).Pos[0] > 0.1f && left.Find(n).Pos[0] < -0.1f), "the driver sits on the left");
-Ok(new[] { "body", "gear_stick", "wheel_fl", "livery" }.All(n => ReferenceEquals(left.Find(n), car0.Find(n))), "the outside is shared, not stored twice");
+Ok(new[] { "body", "gear_stick", "wheel_fl", "livery", "bay", "motor" }.All(n => ReferenceEquals(left.Find(n), car0.Find(n))), "the outside is shared, not stored twice");
 Ok(left.Nodes.All(n => n.Subs.All(s => s.Tris.All(i => i >= 0 && i < n.Verts.Length / 3)) && n.Verts.All(float.IsFinite)), "its triangles are sound");
-int far = car.Nodes.Where(n => !n.Name.StartsWith("needle") && n.Name is not ("clock" or "gear_stick" or "cup" or "water")).Where(n => n.Name.EndsWith("@2") || !n.Name.Contains('@') && car.Find(n.Name + "@2") == null).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
-Ok(far < 7000, far + " triangles from afar");
+int far = car.Nodes.Where(n => !n.Name.StartsWith("needle") && n.Name is not ("clock" or "ignition_key" or "gear_stick" or "cup" or "water" or "bay_side" or "rod" or "belt" or "belt_ac" or "fan" or "hood_under" or "bay@2" or "motor@2") && !n.Name.StartsWith("pulley")).Where(n => n.Name.EndsWith("@2") || !n.Name.Contains('@') && car.Find(n.Name + "@2") == null).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
+Ok(far < 7000, far + " triangles from afar, with the bonnet closed");
 int lod0 = car.Nodes.Where(n => !n.Name.Contains('@')).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
 Console.WriteLine($"{lod0} triangles up close, {car.Nodes.Count} nodes, {car.Textures.Sum(t => t.Value.Length) / 1024} KB textures");
 return failed;

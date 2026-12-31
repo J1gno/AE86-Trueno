@@ -7,7 +7,7 @@ using Il2CppScheduleOne.UI;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(AE86Trueno.Core), "AE86 Trueno", "1.0.1", "J1gno")]
+[assembly: MelonInfo(typeof(AE86Trueno.Core), "AE86 Trueno", "1.0.2", "J1gno")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 [assembly: MelonAdditionalDependencies("Chassis", "S1API")]
 [assembly: MelonOptionalDependencies("MarcosBodyshop")]

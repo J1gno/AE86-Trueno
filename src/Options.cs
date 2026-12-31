@@ -37,6 +37,8 @@ namespace AE86Trueno
             Show("livery", Get(v, Livery) == "on");
             Show("hood_black", black);
             Show("hood_paint", !black);
+            Show("nose_black", black);
+            Show("nose_paint", !black);
             foreach (string s in new[] { "l", "r" }) { Show("lid_black_" + s, black); Show("lid_paint_" + s, !black); }
             Show("spoiler_1", Get(v, Spoiler) == "1");
             Show("spoiler_2", Get(v, Spoiler) == "2");

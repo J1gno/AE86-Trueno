@@ -106,7 +106,7 @@ namespace AE86Trueno
             Lods(model, node);
             // Bare until Car looks up what this one has.
             foreach (var n in node)
-                if (n.Key is "spoiler_1" or "spoiler_2" or "lip_1" or "livery" or "hood_black" or "lid_black_l" or "lid_black_r") n.Value.gameObject.SetActive(false);
+                if (n.Key is "spoiler_1" or "spoiler_2" or "lip_1" or "livery" or "bay" or "hood_under" or "hood_black" or "nose_black" or "lid_black_l" or "lid_black_r") n.Value.gameObject.SetActive(false);
             ChassisApi.Register(Profile(code, file, v, model.transform, node));
             Core.Log.Msg(NameOf(code) + " built: " + node.Count + " parts.");
         }
@@ -219,8 +219,8 @@ namespace AE86Trueno
                 if (at >= 0) { levels[n.Key[at + 1] - '0'].Add(r); continue; }
                 // A part without a simpler version shows at every distance (lamps, livery); others hand over to theirs.
                 levels[0].Add(r);
-                // Nobody can read the gauges and the clock, or see the gear lever and the cup, from outside at a distance.
-                if (n.Key.StartsWith("needle") || n.Key is "clock" or "gear_stick" or "cup" or "water") continue;
+                // Nobody can read the gauges and the clock, or see the gear lever, the cup and small engine parts, from a distance.
+                if (n.Key.StartsWith("needle") || n.Key is "clock" or "ignition_key" or "gear_stick" or "cup" or "water" or "bay_side" or "rod" or "belt" or "belt_ac" or "fan" or "hood_under" || n.Key.StartsWith("pulley")) continue;
                 if (!node.ContainsKey(n.Key + "@1")) levels[1].Add(r);
                 if (!node.ContainsKey(n.Key + "@2")) levels[2].Add(r);
             }
@@ -244,6 +244,15 @@ namespace AE86Trueno
             p.Interior = new InteriorProfile { Lining = false, Glass = null, Parts = { MirrorPlate(-1), MirrorPlate(1) } };
             // A lid that does not move: Chassis tells every player whether it is open, whoever drives, and that is the fog lamps' switch.
             p.Parts.Add(new PartProfile { Name = Fog, Path = "lamp_fog", Angle = 0f, Sign = 1f });
+            p.Parts.Add(new PartProfile { Name = Bay.Lid, Path = "hood", Angle = Bay.HoodAngle, Seconds = 1.1f, Sign = -1f });
+            // The ignition lock, Chassis's own. The key stands between off and on in the model file and turns clockwise about the lock.
+            p.Controls.Add(new ControlProfile
+            {
+                Name = Ignition.Key, Label = "Ignition", Kind = "toggle", Path = "ignition_lock", Action = Ignition.Key, Source = Ignition.Key,
+                Axis = Ignition.Axis, Angle = 0.04f, BoxCenter = Ignition.Axis * 0.02f, BoxSize = Vector3.one * 0.05f,
+            });
+            // Chassis wants this second switch too. The car has no such button, so it sits on a lamp nobody reaches from inside, and does not move.
+            p.Controls.Add(new ControlProfile { Name = Ignition.Auto, Kind = "toggle", Path = "lamp_reverse", Action = Ignition.Auto, Source = Ignition.Auto, Angle = 0f });
             for (int i = 0; i < v.Seats.Length; i++)
             {
                 var spot = file.Find("seat_" + i);

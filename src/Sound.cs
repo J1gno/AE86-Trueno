@@ -52,8 +52,9 @@ namespace AE86Trueno
         private readonly AudioSource _starter;
         private AudioSource[] _loops;
         private AudioSource _stop;
-        private float _rpm, _load, _lastKmh, _gain, _in;
-        private bool _running;
+        private readonly VehicleSound _sound;
+        private float _rpm, _load, _lastKmh, _gain, _in, _alone, _at = -1f;
+        private bool _running, _cranked;
         private int _gear;
 
         /// <summary>For the template: every car cloned from it starts out with these clips.</summary>
@@ -72,14 +73,29 @@ namespace AE86Trueno
         {
             _v = v;
             var sound = v.GetComponentInChildren<VehicleSound>(true);
+            _sound = sound;
             _on = sound.EngineIdleSource;
             _starter = sound.EngineStartSource.GetComponent<AudioSource>();
         }
 
-        internal void Update()
+        /// <summary>With the key <paramref name="on"/> the engine idles without a driver too.</summary>
+        internal void Update(bool on)
         {
-            float gain = _on.VolumeMultiplier;
             bool paused = Clips.Paused;
+            float own = _on.VolumeMultiplier;
+            if (!paused)
+            {
+                // The game cranks for whoever gets in, and by mistake for the other players when the driver gets out. Neither
+                // has anything to start on an engine that runs already.
+                float at = _starter.isPlaying ? _starter.time : -1f;
+                if (at >= 0f && (_at < 0f || at < _at) && (_in > 0.5f || !_v.IsOccupied)) { _starter.Stop(); at = -1f; }
+                // Only who sits in the car can turn the key; a car that is found running, after loading or joining, does not start again.
+                if (on && !_cranked && own <= 0.01f && _v.IsOccupied) { _sound.EngineStartSource.VolumeMultiplier = _sound.EngineVolumeMultiplier; _sound.EngineStartSource.Play(); at = 0f; }
+                _at = at;
+            }
+            _cranked = on;
+            _alone = Mathf.MoveTowards(_alone, on ? _sound.EngineVolumeMultiplier : 0f, Time.deltaTime * 2f);
+            float gain = Mathf.Max(own, _alone);
             if (!paused)
             {
                 // The volume only falls when the engine goes off.

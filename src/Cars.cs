@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace AE86Trueno
 {
-    /// <summary>One AE86 in the world: pop-ups, indicators, engine note, drift mode and options.</summary>
+    /// <summary>One AE86 in the world: pop-ups, bonnet, indicators, engine note, drift mode and options.</summary>
     internal sealed class Car
     {
         private const float HatchAngle = 62f;
@@ -31,6 +31,8 @@ namespace AE86Trueno
         private readonly Light _fogBeam;
         private string _shown;
         private readonly Cup _cup;
+        private readonly Bay _bay;
+        private readonly Ignition _key;
 
         internal Car(LandVehicle v)
         {
@@ -52,8 +54,12 @@ namespace AE86Trueno
             Refresh();
             _engine = new EngineSound(v);
             _cup = new Cup(model);
+            _bay = new Bay(v, model);
+            _key = new Ignition(v, model);
             if (Signals.Own) _signals = new Signals(model, v);
         }
+
+        internal void Tidy() => _key.Tidy();
 
         internal void Signal(int side) => _signals?.Set(side);
 
@@ -72,7 +78,9 @@ namespace AE86Trueno
 
         internal void Update()
         {
-            _engine.Update();
+            _bay.Update(_engine.Rpm);
+            _key.Update();
+            _engine.Update(_key.On);
             // One look after the preview ended too, to take it back.
             bool preview = ChassisApi.IsPreviewing(V);
             if ((preview || _previewed) && Options.Shown(V) != _shown) Refresh();
@@ -259,6 +267,7 @@ namespace AE86Trueno
                 try { _all.Add(new Car(v)); }
                 catch (Exception e) { Core.Log.Error("An AE86 could not be set up: " + e); _broken.Add(v.GetInstanceID()); }
             }
+            foreach (var c in _all) c.Tidy();
         }
     }
 }
