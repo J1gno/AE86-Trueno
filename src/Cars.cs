@@ -57,7 +57,16 @@ namespace AE86Trueno
 
         internal void Signal(int side) => _signals?.Set(side);
 
-        internal bool Drift => ChassisApi.InstalledPart(V, CarType.DriftSlot) == CarType.DriftPart;
+        internal bool Drift => CarType.Drifts(V);
+
+        /// <summary>Chassis lets only the owner change a car. Whoever borrows it chooses for as long as they drive, on their own machine, which is the one that simulates it.</summary>
+        internal void SwitchMode()
+        {
+            bool drift = !Drift;
+            if (!ChassisApi.IsMine(V)) ChassisApi.PreviewTuning(V, CarType.DriftKey, drift ? CarType.DriftPart : "");
+            else if (drift) ChassisApi.InstallPart(V, CarType.DriftPart);
+            else ChassisApi.RemovePart(V, CarType.DriftSlot);
+        }
 
         internal void Refresh() { _shown = Options.Shown(V); Options.Apply(_meshes, V); }
 
@@ -95,8 +104,8 @@ namespace AE86Trueno
                 SetFog(fog);
             }
             bool lit = _lights.HeadlightsOn;
-            // Everyone else follows the synced setting; only the driver's machine has it without a detour.
-            if (!V.LocalPlayerIsDriver) _fog = Options.Get(V, Options.Fog) == "1";
+            // Everyone else follows the synced switch; only the driver's machine has it without a detour.
+            if (!V.LocalPlayerIsDriver) _fog = ChassisApi.PartOpen(V, CarType.Fog);
             else if (!lit && _fog) SetFog(false);
             _wasLit = lit;
             bool on = lit && _fog;
@@ -129,8 +138,7 @@ namespace AE86Trueno
         {
             if (_fog == on) return;
             _fog = on;
-            // Chassis lets only the owner change a car; a borrowed one shows its fog lamps to the driver alone.
-            if (ChassisApi.IsMine(V)) ChassisApi.SetTuning(V, Options.Fog, on ? "1" : "");
+            ChassisApi.SetPart(V, CarType.Fog, on);
         }
 
         /// <summary>The model file holds the pop-ups raised, the way they were modelled; folded turns them down into the nose.</summary>
@@ -151,7 +159,7 @@ namespace AE86Trueno
             {
                 _drives = V.LocalPlayerIsDriver;
                 _slip = _slipRate = 0f; _grip = 1f;
-                if (!_drives) { V.ResetMaxSteerAngle(); V.steerRate = _rate; }
+                if (!_drives) { V.ResetMaxSteerAngle(); V.steerRate = _rate; ChassisApi.EndPreview(V, CarType.DriftKey); }
             }
             if (!_drives) return;
             float kmh = Mathf.Abs(V.Speed_Kmh);
@@ -164,7 +172,9 @@ namespace AE86Trueno
         internal void FixedUpdate()
         {
             _cup.FixedUpdate(V);
-            bool drives = V.LocalPlayerIsDriver, drift = drives && Drift, lever = V.HandbrakeApplied;
+            // Chassis reads the stock car the first time a part changes it, a frame after the mode does. The part's wider steering shows
+            // that it has; a handbrake loosened before then would pass for the stock one until the game restarts.
+            bool drives = V.LocalPlayerIsDriver, drift = drives && Drift && V.maxSteeringAngle > DriftMath.StockLock + 1f, lever = V.HandbrakeApplied;
             Vector3 go = V.transform.InverseTransformDirection(V.Rb.velocity);
             float kmh = go.magnitude * 3.6f, slip = kmh > 5f && go.z > 0f ? DriftMath.Slip(go.x, go.z) : 0f;
             float steer = Mathf.Clamp(V.CurrentSteerAngle / DriftMath.Lock(kmh, V.maxSteeringAngle, drift ? slip : 0f, V.CurrentSteerAngle), -1f, 1f);
@@ -174,7 +184,7 @@ namespace AE86Trueno
             float gas = drift && lever ? 1f : throttle;
             if (drift || _loose)
             {
-                if (drift && !_loose) _hand = V.handBrakeForce;
+                if (V.handBrakeForce != DriftMath.DriftHandbrake) _hand = V.handBrakeForce;
                 V.handBrakeForce = drift ? DriftMath.DriftHandbrake : _hand;
                 _loose = drift;
                 // Eased, because a key throttle is all or nothing and the tyres would let go with a jerk.
@@ -205,10 +215,11 @@ namespace AE86Trueno
     internal static class Cars
     {
         private static readonly List<Car> _all = new();
+        private static readonly HashSet<int> _broken = new();
         private static float _nextScan;
         private static bool _listed;
 
-        internal static void Reset() { _all.Clear(); _listed = false; }
+        internal static void Reset() { _all.Clear(); _broken.Clear(); _listed = false; }
 
         internal static void Signal(LandVehicle v, int side) => _all.Find(c => c.V == v)?.Signal(side);
 
@@ -239,13 +250,14 @@ namespace AE86Trueno
         private static void Scan()
         {
             if (!NetworkSingleton<VehicleManager>.InstanceExists) return;
+            CarType.KeepName();
             if (!_listed) _listed = CarType.ListAtDealer();
             _all.RemoveAll(c => c.V == null);
             foreach (var v in NetworkSingleton<VehicleManager>.Instance.AllVehicles)
             {
-                if (!CarType.Is(v) || _all.Exists(c => c.V == v)) continue;
+                if (!CarType.Is(v) || _all.Exists(c => c.V == v) || _broken.Contains(v.GetInstanceID())) continue;
                 try { _all.Add(new Car(v)); }
-                catch (Exception e) { Core.Log.Error("An AE86 could not be set up: " + e); _nextScan = float.MaxValue; return; }
+                catch (Exception e) { Core.Log.Error("An AE86 could not be set up: " + e); _broken.Add(v.GetInstanceID()); }
             }
         }
     }

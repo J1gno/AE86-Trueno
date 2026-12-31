@@ -2,10 +2,12 @@ using System;
 using System.Linq;
 using Chassis.Api;
 using Il2CppScheduleOne;
+using Il2CppScheduleOne.DevUtilities;
+using Il2CppScheduleOne.UI;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(AE86Trueno.Core), "AE86 Trueno", "1.0.0", "J1gno")]
+[assembly: MelonInfo(typeof(AE86Trueno.Core), "AE86 Trueno", "1.0.1", "J1gno")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 [assembly: MelonAdditionalDependencies("Chassis", "S1API")]
 [assembly: MelonOptionalDependencies("MarcosBodyshop")]
@@ -39,8 +41,8 @@ namespace AE86Trueno
             Signals.Install(HarmonyInstance);
             CarType.Register();
             ChassisApi.TuningChanged += (v, _) => Cars.Refresh(v);
-            ChassisApi.AddKeyHint("ae86.drift", "Drift Mode", c => Drives(c) && !Drifts(c), () => DriftKey.Value);
-            ChassisApi.AddKeyHint("ae86.casual", "Casual Mode", c => Drives(c) && Drifts(c), () => DriftKey.Value);
+            ChassisApi.AddKeyHint("ae86.drift", "Drift Mode", c => Drives(c) && !CarType.Drifts(c.Vehicle), () => DriftKey.Value);
+            ChassisApi.AddKeyHint("ae86.casual", "Casual Mode", c => Drives(c) && CarType.Drifts(c.Vehicle), () => DriftKey.Value);
             ChassisSteers = MelonPreferences.GetCategory("Chassis")?.GetEntry<bool>("SpeedSteering")?.Value ?? true;
 
             HasShop = RegisteredMelons.Any(m => m.MelonAssembly.Assembly.GetName().Name == "MarcosBodyshop");
@@ -50,19 +52,13 @@ namespace AE86Trueno
 
         private static bool Drives(KeyHintContext c) => c.Driver && CarType.Is(c.Vehicle);
 
-        private static bool Drifts(KeyHintContext c) => ChassisApi.InstalledPart(c.Vehicle, CarType.DriftSlot) == CarType.DriftPart;
-
         public override void OnSceneWasUnloaded(int buildIndex, string sceneName) => Cars.Reset();
 
         public override void OnUpdate()
         {
             Cars.Update();
-            if (GameInput.IsTyping) return;
-            if (Input.GetKeyDown(DriftKey.Value) && Cars.Mine is { } car && car.V.LocalPlayerIsDriver)
-            {
-                if (car.Drift) ChassisApi.RemovePart(car.V, CarType.DriftSlot);
-                else ChassisApi.InstallPart(car.V, CarType.DriftPart);
-            }
+            if (GameInput.IsTyping || Singleton<PauseMenu>.InstanceExists && Singleton<PauseMenu>.Instance.IsPaused) return;
+            if (Input.GetKeyDown(DriftKey.Value) && Cars.Mine is { } car && car.V.LocalPlayerIsDriver) car.SwitchMode();
         }
 
         public override void OnFixedUpdate() => Cars.FixedUpdate();

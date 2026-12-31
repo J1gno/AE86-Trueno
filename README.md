@@ -19,6 +19,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 ## What you get
 
 - **Two ways to drive:** casual mode is smooth and easy to park, drift mode lets the back end go
+- **Five gears:** let the automatic shift, or shift by hand and watch the driver's hand move the lever
 - **Pop-up headlights** that rise and fold away, plus fog lamps on the same key
 - **A full interior:** striped cloth seats, a wheel that turns, a working speedometer and rev counter, and a clock that shows the game's time
 - **Two cabins:** right-hand drive like the real car (`AE86`), or left-hand drive (`AE86 LHD`). They drive and customize the same
@@ -45,7 +46,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
    | Schedule I, the normal (IL2CPP) version | |
    | [MelonLoader](https://melonwiki.xyz/) | 0.7.5 |
    | [S1API (Forked)](https://www.nexusmods.com/schedule1/mods/1194) | 3.3.0 or newer |
-   | [Chassis](https://www.nexusmods.com/schedule1/mods/2918) | 1.16.2 or newer |
+   | [Chassis](https://www.nexusmods.com/schedule1/mods/2918) | 1.17.0 or newer |
    | *Optional:* [Marco's Bodyshop](https://www.nexusmods.com/schedule1/mods/2987), for customizing | 1.5.1 or newer |
    | *Optional:* [Sideload](https://www.nexusmods.com/schedule1/mods/2360), needed by the Bodyshop | 1.37.0 or newer |
 
@@ -61,11 +62,15 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 | Key | Action |
 |:---|:---|
 | **`B`** | Switch between casual and drift mode. The mode shows under your speed |
+| **`U`** | Switch between automatic and manual shifting |
+| **`Left Shift`** / **`C`** | Shift up / down in manual |
 | **Your headlight key** | Headlights, then fog lamps too, then all off |
 | **Handbrake** | Starts a slide in drift mode |
 
 To drift, hold the throttle and steer into the corner, then let go of the steering to straighten out.
-The drift key and the chime can be changed in `UserData\MelonPreferences.cfg`, under `AE86Trueno`.
+In manual, shift into R to go backwards: the forward key then drives backwards and the other one brakes.
+
+The drift key and the chime can be changed in `UserData\MelonPreferences.cfg`, under `AE86Trueno`. The gear keys belong to Chassis and are in the same file, under `Chassis`.
 
 ## Customizing
 
@@ -83,8 +88,8 @@ Performance upgrades change how the car drives, never how it looks.
 
 ## Good to know
 
-- **Co-op:** tested with two players on one PC, driving and riding along, but not yet over the internet. Every player needs the same version.
-- **Gears:** the car is ready for automatic and manual shifting, but the public Chassis 1.16.2 has no gears yet. For now it drives like the game's own cars.
+- **Co-op:** tested with two players on one PC, driving each other's cars and riding along, but not yet over the internet. Every player needs the same version.
+- **Borrowed cars:** a friend who drives your AE86 can pick the drive mode too. It goes back to yours when they get out.
 - **Found a bug?** [Open an issue](https://github.com/J1gno/AE86-Trueno/issues) and attach `MelonLoader\Latest.log`.
 
 ## Building
@@ -99,8 +104,6 @@ dotnet build -c Release
 
 You need the .NET 10 SDK and the game with MelonLoader, S1API, Chassis and Marco's Bodyshop installed. If the game isn't in the
 default Steam folder, add `-p:GameDir="<your Schedule I folder>"`.
-
-The build also needs a Chassis with gears (`ChassisApi.SetTransmission`), which isn't public yet. The finished mod runs fine with 1.16.2.
 
 The car and its sounds are already in `assets/`. To make them again:
 

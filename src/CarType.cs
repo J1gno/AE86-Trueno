@@ -20,12 +20,14 @@ namespace AE86Trueno
     /// <summary>The vehicle type: a Shitbox underneath (same size, four seats), the AE86 on top.</summary>
     internal static class CarType
     {
-        internal const string DriftPart = "ae86_drift", DriftSlot = "ae86_mode", FogBeam = "fog_beam";
+        internal const string DriftPart = "ae86_drift", DriftSlot = "ae86_mode", DriftKey = "part." + DriftSlot, Fog = "fog", FogBeam = "fog_beam";
         /// <summary>Right-hand drive, as in Japan, and left-hand drive. Two cars to the game, so dealer, saves and co-op know which one it is.</summary>
         private const string Right = "ae86_trueno", Left = "ae86_trueno_left";
         internal static readonly string[] Codes = { Right, Left };
         private static string NameOf(string code) => code == Left ? "AE86 LHD" : "AE86";
         internal static bool Is(LandVehicle v) => v != null && Codes.Contains(v.VehicleCode);
+        /// <summary>The mode as this machine shows it, which for a borrowed car is the driver's own choice.</summary>
+        internal static bool Drifts(LandVehicle v) => ChassisApi.ShownTuning(v, DriftKey) == DriftPart;
         private const float Price = 18000f;
         /// <summary>The Shitbox's own, which this car inherits.</summary>
         internal const int TrunkSlots = 5;
@@ -240,6 +242,8 @@ namespace AE86Trueno
             p.Steering = new SteeringProfile { Path = "steering", Axis = Vector3.up, Ratio = 2.5f, Max = 70f };
             // Only the glass of the side mirrors; cabin and windows are the model's own.
             p.Interior = new InteriorProfile { Lining = false, Glass = null, Parts = { MirrorPlate(-1), MirrorPlate(1) } };
+            // A lid that does not move: Chassis tells every player whether it is open, whoever drives, and that is the fog lamps' switch.
+            p.Parts.Add(new PartProfile { Name = Fog, Path = "lamp_fog", Angle = 0f, Sign = 1f });
             for (int i = 0; i < v.Seats.Length; i++)
             {
                 var spot = file.Find("seat_" + i);
@@ -285,6 +289,8 @@ namespace AE86Trueno
             return list;
         }
 
+        private static Locale _named;
+
         /// <summary>
         /// The game reads the name through a getter that native code inlines, so a patch on it can stay silent. An
         /// entry in the game's own text table works everywhere: dealer, map and menus.
@@ -293,6 +299,7 @@ namespace AE86Trueno
         {
             try
             {
+                _named = LocalizationSettings.SelectedLocale;
                 foreach (var p in Il2CppScheduleOne.DevUtilities.NetworkSingleton<VehicleManager>.Instance.VehiclePrefabs)
                 {
                     if (!Is(p)) continue;
@@ -305,6 +312,9 @@ namespace AE86Trueno
             }
             catch (Exception e) { Core.Log.Error("The car keeps the Shitbox's name: " + e); }
         }
+
+        /// <summary>Every language has a text table of its own, so the name goes into the new one when the player changes it.</summary>
+        internal static void KeepName() { if (LocalizationSettings.SelectedLocale != _named) NameIt(); }
 
         /// <summary>Puts both cars on Jeremy's list. True once they are there.</summary>
         internal static bool ListAtDealer()

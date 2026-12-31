@@ -12,7 +12,7 @@ namespace AE86Trueno
     /// </summary>
     internal static class Options
     {
-        internal const string Livery = "ae86.livery", Hood = "ae86.hood", Spoiler = "ae86.spoiler", Lip = "ae86.lip", Rim = "rims", Tint = "tint", Fog = "ae86.fog";
+        internal const string Livery = "ae86.livery", Hood = "ae86.hood", Spoiler = "ae86.spoiler", Lip = "ae86.lip", Rim = "rims", Tint = "tint";
 
         private static readonly string[] Keys = { Livery, Hood, Spoiler, Lip, Rim, Tint };
 

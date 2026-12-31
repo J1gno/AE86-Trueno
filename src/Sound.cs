@@ -4,7 +4,6 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppScheduleOne.Audio;
 using Il2CppScheduleOne.Core.Audio;
 using Il2CppScheduleOne.DevUtilities;
-using Il2CppScheduleOne.UI;
 using Il2CppScheduleOne.Vehicles;
 using Il2CppScheduleOne.Vehicles.Sound;
 using UnityEngine;
@@ -38,7 +37,8 @@ namespace AE86Trueno
         }
 
         internal static float Volume => Singleton<AudioManager>.Instance.GetVolume(EAudioType.FX);
-        internal static bool Paused => Singleton<PauseMenu>.InstanceExists && Singleton<PauseMenu>.Instance.IsPaused;
+        /// <summary>The pause menu stops time only when you play alone; in co-op the cars drive on behind it.</summary>
+        internal static bool Paused => Time.timeScale <= 0f;
     }
 
     /// <summary>
