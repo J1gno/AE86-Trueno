@@ -35,9 +35,11 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 
 | | |
 |:---:|:---:|
-| ![Front, at sunset](release/images/2-front.jpg) | ![Rear](release/images/5-rear.jpg) |
-| ![Pop-up headlights and fog lamps](release/images/4-popups.jpg) | ![Driver's view](release/images/6-inside.jpg) |
-| ![Trunk open](release/images/8-trunk.jpg) | ![At night](release/images/9-night.jpg) |
+| ![Front](release/images/2-front.jpg) | ![Drifting through a junction](release/images/3-drift.jpg) |
+| ![Hood open](release/images/12-hood.jpg) | ![The engine, running](release/images/11-engine.jpg) |
+| ![Pop-up headlights and fog lamps, at sunset](release/images/4-popups.jpg) | ![Rear](release/images/5-rear.jpg) |
+| ![Driver's view, wheel on the right](release/images/6-inside.jpg) | ![Driver's view, wheel on the left](release/images/13-left-hand.jpg) |
+| ![Trunk open](release/images/8-trunk.jpg) | ![At dusk](release/images/9-night.jpg) |
 
 ## Installation
 
