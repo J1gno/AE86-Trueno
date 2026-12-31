@@ -50,7 +50,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
    | Schedule I, the normal (IL2CPP) version | |
    | [MelonLoader](https://melonwiki.xyz/) | 0.7.5 |
    | [S1API (Forked)](https://www.nexusmods.com/schedule1/mods/1194) | 3.3.0 or newer |
-   | [Chassis](https://www.nexusmods.com/schedule1/mods/2918) | 1.17.0 or newer |
+   | [Chassis](https://www.nexusmods.com/schedule1/mods/2918) | 1.17.1 or newer |
    | *Optional:* [Marco's Bodyshop](https://www.nexusmods.com/schedule1/mods/2987), for customizing | 1.5.1 or newer |
    | *Optional:* [Sideload](https://www.nexusmods.com/schedule1/mods/2360), needed by the Bodyshop | 1.37.0 or newer |
    | *Optional:* [ModManagerPlus](https://www.nexusmods.com/schedule1/mods/3416), to change the settings in the game and see when an update is out | 1.6.0 or newer |
