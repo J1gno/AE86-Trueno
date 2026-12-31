@@ -10,7 +10,11 @@ using UnityEngine;
 [assembly: MelonInfo(typeof(AE86Trueno.Core), "AE86 Trueno", "1.0.2", "J1gno")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 [assembly: MelonAdditionalDependencies("Chassis", "S1API")]
-[assembly: MelonOptionalDependencies("MarcosBodyshop")]
+[assembly: MelonOptionalDependencies("MarcosBodyshop", "ModManagerPlusCore")]
+// ModManagerPlus reads these from the file, also while the mod is turned off.
+[assembly: System.Reflection.AssemblyMetadata("MMP.NexusId", AE86Trueno.Manager.NexusId)]
+[assembly: System.Reflection.AssemblyMetadata("MMP.Description", AE86Trueno.Manager.About)]
+[assembly: System.Reflection.AssemblyMetadata("MMP.Icon", AE86Trueno.Manager.Icon)]
 
 namespace AE86Trueno
 {
@@ -48,6 +52,13 @@ namespace AE86Trueno
             HasShop = RegisteredMelons.Any(m => m.MelonAssembly.Assembly.GetName().Name == "MarcosBodyshop");
             if (HasShop) Shop.Register();
             Log.Msg(HasShop ? "Livery is under Paint and body parts are under Lights & Looks at Marco's." : "Marco's Bodyshop is not installed; the car stays plain white.");
+        }
+
+        public override void OnLateInitializeMelon()
+        {
+            if (AppDomain.CurrentDomain.GetAssemblies().All(a => a.GetName().Name != "ModManagerPlusCore")) return;
+            try { Manager.Register(); }
+            catch (Exception e) { Log.Warning("No page in ModManagerPlus: " + e.Message); }
         }
 
         private static bool Drives(KeyHintContext c) => c.Driver && CarType.Is(c.Vehicle);

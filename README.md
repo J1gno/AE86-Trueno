@@ -51,6 +51,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
    | [Chassis](https://www.nexusmods.com/schedule1/mods/2918) | 1.17.0 or newer |
    | *Optional:* [Marco's Bodyshop](https://www.nexusmods.com/schedule1/mods/2987), for customizing | 1.5.1 or newer |
    | *Optional:* [Sideload](https://www.nexusmods.com/schedule1/mods/2360), needed by the Bodyshop | 1.37.0 or newer |
+   | *Optional:* [ModManagerPlus](https://www.nexusmods.com/schedule1/mods/3416), to change the settings in the game and see when an update is out | 1.6.0 or newer |
 
 2. Download the zip from the [latest release](https://github.com/J1gno/AE86-Trueno/releases/latest).
 3. Put `AE86Trueno.dll` in the game's `Mods` folder.
@@ -73,7 +74,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 To drift, hold the throttle and steer into the corner, then let go of the steering to straighten out.
 In manual, shift into R to go backwards: the forward key then drives backwards and the other one brakes.
 
-The drift key and the chime can be changed in `UserData\MelonPreferences.cfg`, under `AE86Trueno`. The ignition and gear keys belong to Chassis and are in the same file, under `Chassis`.
+The drift key and the chime can be changed in the game with ModManagerPlus, or in `UserData\MelonPreferences.cfg`, under `AE86Trueno`. The ignition and gear keys belong to Chassis and are in the same file, under `Chassis`.
 
 ## Customizing
 
@@ -93,6 +94,7 @@ Performance upgrades change how the car drives, never how it looks.
 
 - **Co-op:** tested with two players on one PC, driving each other's cars and riding along, but not yet over the internet. Every player needs the same version.
 - **Borrowed cars:** a friend who drives your AE86 can pick the drive mode too. It goes back to yours when they get out.
+- **Updates:** ModManagerPlus tells you when a new version is on Nexus Mods, if you turn on its update check. It never downloads anything by itself.
 - **Found a bug?** [Open an issue](https://github.com/J1gno/AE86-Trueno/issues) and attach `MelonLoader\Latest.log`.
 
 ## Building
@@ -105,7 +107,7 @@ dotnet run --project tests/Check
 dotnet build -c Release
 ```
 
-You need the .NET 10 SDK and the game with MelonLoader, S1API, Chassis and Marco's Bodyshop installed. If the game isn't in the
+You need the .NET 10 SDK and the game with MelonLoader, S1API, Chassis, Marco's Bodyshop and ModManagerPlus installed. If the game isn't in the
 default Steam folder, add `-p:GameDir="<your Schedule I folder>"`.
 
 The car and its sounds are already in `assets/`. To make them again:
@@ -132,6 +134,7 @@ blender -b --factory-startup -P tools/clips.py
   [Initial D Wiki](https://initiald.fandom.com/wiki/Takumi_Fujiwara%27s_Toyota_AE86) by **MrGuardrail**. According to the wiki, the
   engine is that of Hot Version's AE86 demo car. Changes: cut, evened out in speed and loudness, looped.
 - **DooDesch** for Chassis, Marco's Bodyshop and Sideload.
+- **V4LEXL** for ModManagerPlus.
 - **ifBars** for S1API (Forked), and **KaBooMa** for the original S1API.
 
 This mod uses the APIs of those mods and includes none of their files.
