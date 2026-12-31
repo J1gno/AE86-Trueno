@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Chassis.Api;
 using Il2CppScheduleOne;
 using Il2CppScheduleOne.DevUtilities;
@@ -7,10 +8,10 @@ using Il2CppScheduleOne.UI;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(AE86Trueno.Core), "AE86 Trueno", "1.0.2", "J1gno")]
+[assembly: MelonInfo(typeof(AE86Trueno.Core), "AE86 Trueno", "1.0.3", "J1gno")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 [assembly: MelonAdditionalDependencies("Chassis", "S1API")]
-[assembly: MelonOptionalDependencies("MarcosBodyshop", "ModManagerPlusCore")]
+[assembly: MelonOptionalDependencies("MarcosBodyshop", "ModManagerPlusCore", "DealerSubmenu")]
 // ModManagerPlus reads these from the file, also while the mod is turned off.
 [assembly: System.Reflection.AssemblyMetadata("MMP.NexusId", AE86Trueno.Manager.NexusId)]
 [assembly: System.Reflection.AssemblyMetadata("MMP.Description", AE86Trueno.Manager.About)]
@@ -56,9 +57,22 @@ namespace AE86Trueno
 
         public override void OnLateInitializeMelon()
         {
-            if (AppDomain.CurrentDomain.GetAssemblies().All(a => a.GetName().Name != "ModManagerPlusCore")) return;
+            if (Installed("DealerSubmenu"))
+                try { SellInSubmenu(); }
+                catch (Exception e) { Log.Warning("Dealer Submenu did not take the cars: " + e.Message); }
+            if (!Installed("ModManagerPlusCore")) return;
             try { Manager.Register(); }
             catch (Exception e) { Log.Warning("No page in ModManagerPlus: " + e.Message); }
+        }
+
+        private static bool Installed(string name) => AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == name);
+
+        /// <summary>Dealer Submenu is optional, so its type stays in this method. Without it, ListAtDealer sells the cars.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SellInSubmenu()
+        {
+            foreach (string code in CarType.Codes) DealerSubmenu.DealerApi.AddVehicle(code);
+            Log.Msg("The AE86 is in Dealer Submenu's menu at Jeremy's.");
         }
 
         private static bool Drives(KeyHintContext c) => c.Driver && CarType.Is(c.Vehicle);

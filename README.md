@@ -54,10 +54,11 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
    | *Optional:* [Marco's Bodyshop](https://www.nexusmods.com/schedule1/mods/2987), for customizing | 1.5.1 or newer |
    | *Optional:* [Sideload](https://www.nexusmods.com/schedule1/mods/2360), needed by the Bodyshop | 1.37.0 or newer |
    | *Optional:* [ModManagerPlus](https://www.nexusmods.com/schedule1/mods/3416), to change the settings in the game and see when an update is out | 1.6.0 or newer |
+   | *Optional:* [Dealer Submenu](https://www.nexusmods.com/schedule1/mods/3624), gives modded cars their own menu at Jeremy's | 1.0.0 or newer |
 
 2. Download the zip from the [latest release](https://github.com/J1gno/AE86-Trueno/releases/latest).
 3. Put `AE86Trueno.dll` in the game's `Mods` folder.
-4. Start the game and visit Jeremy.
+4. Start the game and visit Jeremy. With Dealer Submenu, both AE86s are under **Modded vehicles**.
 
 > [!WARNING]
 > Back up your save before you remove the mod. Without it the game can't load your AE86 or what's in its trunk.
@@ -109,7 +110,7 @@ dotnet run --project tests/Check
 dotnet build -c Release
 ```
 
-You need the .NET 10 SDK and the game with MelonLoader, S1API, Chassis, Marco's Bodyshop and ModManagerPlus installed. If the game isn't in the
+You need the .NET 10 SDK and the game with MelonLoader, S1API, Chassis, Marco's Bodyshop, ModManagerPlus and Dealer Submenu installed. If the game isn't in the
 default Steam folder, add `-p:GameDir="<your Schedule I folder>"`.
 
 The car and its sounds are already in `assets/`. To make them again:
