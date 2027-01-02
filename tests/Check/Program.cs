@@ -113,7 +113,7 @@ foreach (string n in Gearbox.Loops.Select(l => "engine_" + l).Concat(new[] { "st
 
 var car = CarFile.Read(File.OpenRead(args.Length > 0 ? args[0] : "assets/ae86.bin"));
 foreach (string n in new[] { "body", "popup_l", "popup_r", "lamp_head_l", "lamp_head_r", "lamp_brake", "lamp_reverse", "lamp_ind_l", "lamp_ind_r", "lamp_fog",
-    "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "steering", "livery", "hood_black", "hood_paint", "spoiler_1", "spoiler_2", "lip_1", "lid_black_l", "lid_paint_r", "seat_0", "seat_3", "gear_stick", "cup", "water" })
+    "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "steering", "livery", "hood_black", "hood_paint", "spoiler_1", "spoiler_2", "lip_1", "lid_black_l", "lid_paint_r", "seat_0", "seat_3", "gear_stick", "glovebox_lid", "cup", "water" })
     Ok(car.Find(n) != null, "has " + n);
 Ok(car.Nodes.All(n => n.Subs.All(s => s.Tris.Length % 3 == 0 && s.Tris.All(i => i >= 0 && i < n.Verts.Length / 3))), "every triangle points at real vertices");
 Ok(car.Nodes.All(n => n.Verts.All(float.IsFinite) && n.Normals.All(float.IsFinite)), "no broken numbers");
@@ -256,7 +256,7 @@ Console.WriteLine($"loudness: idling {idling:F3}, flat out {flat:F3}, chime {war
 Ok(idling is > 0.022f and < 0.035f && flat is > 0.05f and < 0.08f, "the engine is a bit louder than the game's own and grows with the revs");
 Ok(warning < flat && warning > idling, "the chime is heard over the engine without drowning it");
 
-int cabin = car.Nodes.Where(n => n.Name is "interior" or "gear_stick" or "cup" or "water" or "steering" or "needle_speed" or "needle_rpm").Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
+int cabin = car.Nodes.Where(n => n.Name is "interior" or "gear_stick" or "glovebox_lid" or "cup" or "water" or "steering" or "needle_speed" or "needle_rpm").Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
 Ok(cabin < 16000 && car.Find("interior").Subs.Count <= 2, cabin + " triangles in the cabin");
 
 // The live glass lies on the model's mirror faces: each corner of its middle part is on the plane of the face, 1 to 3 mm in front of it.
@@ -294,8 +294,9 @@ Ok(left.Nodes.Zip(car0.Nodes).All(p => p.First.Subs.Select(s => s.Mat).SequenceE
 Ok(!ReferenceEquals(left.Find("bay_side"), car0.Find("bay_side")), "the brake servo changes sides with the driver");
 Ok(new[] { "steering", "seat_0", "needle_speed", "needle_rpm" }.All(n => car0.Find(n).Pos[0] > 0.1f && left.Find(n).Pos[0] < -0.1f), "the driver sits on the left");
 Ok(new[] { "body", "gear_stick", "wheel_fl", "livery", "bay", "motor" }.All(n => ReferenceEquals(left.Find(n), car0.Find(n))), "the outside is shared, not stored twice");
+Ok(car0.Find("glovebox_lid").Pos[0] < -0.3f && left.Find("glovebox_lid").Pos[0] > 0.3f && cs.Contains("Path = \"glovebox_lid\""), "the glovebox is in front of the passenger, and the mod names it to Chassis");
 Ok(left.Nodes.All(n => n.Subs.All(s => s.Tris.All(i => i >= 0 && i < n.Verts.Length / 3)) && n.Verts.All(float.IsFinite)), "its triangles are sound");
-int far = car.Nodes.Where(n => !n.Name.StartsWith("needle") && n.Name is not ("clock" or "ignition_key" or "gear_stick" or "cup" or "water" or "bay_side" or "rod" or "belt" or "belt_ac" or "fan" or "hood_under" or "bay@2" or "motor@2") && !n.Name.StartsWith("pulley")).Where(n => n.Name.EndsWith("@2") || !n.Name.Contains('@') && car.Find(n.Name + "@2") == null).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
+int far = car.Nodes.Where(n => !n.Name.StartsWith("needle") && n.Name is not ("clock" or "ignition_key" or "gear_stick" or "glovebox_lid" or "cup" or "water" or "bay_side" or "rod" or "belt" or "belt_ac" or "fan" or "hood_under" or "bay@2" or "motor@2") && !n.Name.StartsWith("pulley")).Where(n => n.Name.EndsWith("@2") || !n.Name.Contains('@') && car.Find(n.Name + "@2") == null).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
 Ok(far < 7000, far + " triangles from afar, with the bonnet closed");
 int lod0 = car.Nodes.Where(n => !n.Name.Contains('@')).Sum(n => n.Subs.Sum(s => s.Tris.Length / 3));
 Console.WriteLine($"{lod0} triangles up close, {car.Nodes.Count} nodes, {car.Textures.Sum(t => t.Value.Length) / 1024} KB textures");

@@ -26,6 +26,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 - **Side mirrors that work** in both cabins. Chassis's Mirrors setting turns them on or off
 - **The paper cup of water** on the dash, which sloshes as you drive
 - **A trunk that opens** and shows what's inside
+- **A glovebox that opens**, with 3 slots of its own
 - **A key in the ignition:** turn it to start or stop the engine. Get out with the key on and the engine keeps running
 - **A hood that opens** on a detailed twin cam engine with turning belts, pulleys and fan. The hood closes when you drive off
 - **Sounds from Initial D:** engine, starter and the speed chime above 105 km/h
@@ -61,13 +62,15 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 4. Start the game and visit Jeremy. With Dealer Submenu, both AE86s are under **Modded vehicles**.
 
 > [!WARNING]
-> Back up your save before you remove the mod. Without it the game can't load your AE86 or what's in its trunk.
+> Back up your save before you remove the mod. Without it the game can't load your AE86 or what's in its trunk and glovebox.
+> Chassis keeps the glovebox: if you remove Chassis and save, what's in there is gone.
 
 ## Controls
 
 | Key | Action |
 |:---|:---|
 | **`I`**, or click the key | Start or stop the engine. The car doesn't start by itself |
+| **Click the glovebox** | Open it from the seat, in first person |
 | **`B`** | Switch between casual and drift mode. The mode shows under your speed |
 | **`U`** | Switch between automatic and manual shifting |
 | **`Left Shift`** / **`C`** | Shift up / down in manual |

@@ -370,7 +370,12 @@ K = .2326; fy = lambda z, out=0.: .515 + (z - .645) * K - out                   
 FACE = Vector((0, -1, K)).normalized()
 for x0, x1 in ((-.70, .045), (.685, .70)): ext([(.88, .845), (.76, .852), (.655, .842), (.605, .815), (.572, .765), (.560, .715), (.565, .690), (.585, .675), (.88, .66)], x0, x1, DARK, 50)
 ext([(.88, .845), (.76, .852), (.665, .842), (.665, .66), (.88, .66)], .045, .685, DARK, 50)
-ext([(.88, .665), (.615, .672), (.598, .650), (.612, .520), (.650, .455), (.88, .455)], -.70, .70, DARK, 50)
+# The knee panel, with a hole for the glovebox. All its pieces bend at the same heights, so no seam shows.
+knee = lambda z: (.598 + (.650 - z) * .014 / .130, z); above = [(.88, .665), (.615, .672), (.598, .650), knee(.645)]; under_ = [knee(.570), (.612, .520), (.650, .455), (.88, .455)]
+for x0, x1 in ((-.70, -.585), (-.275, .70)): ext(above + under_, x0, x1, DARK, 50)
+ext(above + [(.88, .645)], -.585, -.275, DARK, 50); ext([(.88, .570)] + under_, -.585, -.275, DARK, 50)
+box = [(x, y, z) for x in (-.5849, -.2751) for y, z in ((knee(.5701)[0], .5701), (.74, .5701), (.74, .6449), (knee(.6449)[0], .6449))]   # the inside, seen through the open front
+kit.append(solid("gb", "atlas", box, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6)], uv=SW["black"])); kit[-1].data.polygons[3].normal.y > 0 and kit[-1].data.flip_normals()
 ext([(.80, .846), (.68, .874), (.57, .882), (.512, .878), (.498, .868), (.506, .856), (.60, .850), (.80, .80)], .035, .695, DARK, 50)   # brow
 ext([(.62, .675), (fy(.675), .675), (fy(.645), .645), (fy(.645) + .012, .628), (.62, .625)], .035, .695, DARK, 50)
 for x0, x1 in ((.150, .160), (.560, .570)): add((x0, fy(.66), .66), (x1, .62, .862), uv=SW["black"], shear=K)
@@ -393,7 +398,10 @@ add((-.145, .548, .690), (.048, .64, .832), bevel=.009, uv=TRIM, shear=K)       
 add((-.130, .5690, .790), (.030, .62, .824), uv=SW["off"], shear=K)
 grille(-.132, -.050, .702, .780, .547); grille(-.043, .039, .702, .780, .547)
 grille(-.665, -.600, .735, .800, .566)                                                                                     # far left vent
-ext([(.612, .660), (.585, .655), (.592, .560), (.612, .555)], -.60, -.16, MID, 50); add((-.40, .574, .632), (-.35, .584, .643), bevel=.002, uv=SW["black"])     # glovebox
+# Glovebox: the lid is a part of its own that Chassis swings open about its lower edge. It ends before the cup's holder, and the rest stays put.
+GLOVE = [(.612, .660), (.585, .655), (.592, .560), (.612, .555)]; ext(GLOVE, -.262, -.16, MID, 50); rest, kit = kit, []
+ext(GLOVE, -.60, -.265, MID, 50); add((-.4575, .574, .632), (-.4075, .586, .643), uv=SW["black"])
+glove = pivot(join("glovebox_lid", kit), (-.4325, .60, .6075)); kit = rest
 add((-.125, .555, .345), (.125, .70, .670), bevel=.012, uv=DARK)                                                           # centre stack
 picture("heater", [(-.108, .5535, .585), (.108, .5535, .585), (.108, .5535, .655), (-.108, .5535, .655)]); picture("radio", [(-.108, .5535, .495), (.108, .5535, .495), (.108, .5535, .578), (-.108, .5535, .578)])
 add((-.100, .552, .385), (.100, .556, .480), uv=SW["black"])
@@ -444,7 +452,7 @@ if LEFT:
         else:
             for v in o.data.vertices: v.co.x = -v.co.x
             o.data.flip_normals()
-    for o in (cup, water): o.location.x = -o.location.x
+    for o in (cup, water, glove): o.location.x = -o.location.x
 # The ignition lock on the right of the column, in both cabins, and the key in it: a part of its own that Chassis turns, half-way here.
 LOCK, OUT = Vector((DRIVER * .34 + .124, .408, .646)), Vector((.30, -.92, .25)).normalized(); foot = LOCK - OUT * .076
 rod(tuple(Vector((DRIVER * .34 + .02, .478, .632))), tuple(foot + OUT * .012), .020, SW["black"], 8); turned([(0, .019), (.070, .0185), (.074, .016), (.074, 0)], foot, OUT, SW["black"], 10)
@@ -638,7 +646,7 @@ print("ROD meets the bonnet at", tuple(round(c, 3) for c in hook), "off by %.4f"
 peg = bpy.data.objects.new("hood_hook", None); col.objects.link(peg); peg.parent = lid; peg.location = hook - HINGE
 nodes += [lid, peg] + [pivot(o, HINGE, lid) for o in (hood, hood_paint, under)] + [nose, nose_paint, under_hood["bay"]] + [pivot(under_hood[n], at, under_hood["bay"]) for n, at in (("bay_side", (0, 0, 0)), ("rod", bay.ROD), ("motor", bay.AXIS))]
 nodes += [pivot(under_hood[n], at, motor) for n, at in (("belt", bay.CRANK), ("belt_ac", bay.CRANK), ("fan", bay.FAN), ("pulley_crank", bay.CRANK), ("pulley_alt", bay.ALT), ("pulley_ac", bay.AC))]
-nodes += [gate, glass, pivot(ducktail, hinge, gate), pivot(wing, hinge, gate), clock, brake, reverse, fog, livery, lip, interior, key, lock, gear_stick, cup, water]
+nodes += [gate, glass, pivot(ducktail, hinge, gate), pivot(wing, hinge, gate), clock, brake, reverse, fog, livery, lip, interior, key, lock, gear_stick, glove, cup, water]
 for n, o in ind.items(): o.name = n; nodes.append(o)
 steering.location = (DRIVER * .34, .31, .70); steering.rotation_euler = (math.radians(68), 0, 0); nodes += [steering] + needles
 for i, (x, y, z) in enumerate(((.34, -.073, .155), (-.34, -.073, .155), (.30, -.78, .155), (-.30, -.78, .155))):
@@ -674,6 +682,8 @@ def lod(o, ratios, angle=0, drop=0):
         simplify(n, r); nodes.append(n)
 lod(body, (1, .8), 4); lod(interior, (.25,), drop=.17); weld(interior_far, 1e-4, 40); flatten(interior_far, 25); simplify(interior_far, .45); interior_far.parent = interior; nodes.append(interior_far); lod(steering, (.25, .08)); lod(livery, (.6, .1)); lod(hood, (.5, .25)); lod(hood_paint, (.5, .25)); lod(under_hood["bay"], (.45, .1), drop=.035); lod(motor, (.4, .08), drop=.035)
 for n in ("fl", "fr", "rl", "rr"): lod(bpy.data.objects["wheel_" + n], (.5, .2)); lod(bpy.data.objects["rim_" + n], (.6, .25))
+# From a few metres the glovebox is just shut, as one mesh with the cabin.
+shut = dup(glove, "shut"); shut.data.transform(Matrix.Translation(shut.location)); shut.location = (0, 0, 0); bpy.context.view_layer.update(); join("interior@1", [bpy.data.objects["interior@1"], shut])
 
 lod(gate, (1, .8), 4)
 flatten(hatch_far, 25); simplify(hatch_far, .45)

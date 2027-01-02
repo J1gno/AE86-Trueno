@@ -219,8 +219,8 @@ namespace AE86Trueno
                 if (at >= 0) { levels[n.Key[at + 1] - '0'].Add(r); continue; }
                 // A part without a simpler version shows at every distance (lamps, livery); others hand over to theirs.
                 levels[0].Add(r);
-                // Nobody can read the gauges and the clock, or see the gear lever, the cup and small engine parts, from a distance.
-                if (n.Key.StartsWith("needle") || n.Key is "clock" or "ignition_key" or "gear_stick" or "cup" or "water" or "bay_side" or "rod" or "belt" or "belt_ac" or "fan" or "hood_under" || n.Key.StartsWith("pulley")) continue;
+                // Nobody can read the gauges and the clock, or see the gear lever, the glovebox lid, the cup and small engine parts, from a distance.
+                if (n.Key.StartsWith("needle") || n.Key is "clock" or "ignition_key" or "gear_stick" or "glovebox_lid" or "cup" or "water" or "bay_side" or "rod" or "belt" or "belt_ac" or "fan" or "hood_under" || n.Key.StartsWith("pulley")) continue;
                 if (!node.ContainsKey(n.Key + "@1")) levels[1].Add(r);
                 if (!node.ContainsKey(n.Key + "@2")) levels[2].Add(r);
             }
@@ -253,6 +253,8 @@ namespace AE86Trueno
             });
             // Chassis wants this second switch too. The car has no such button, so it sits on a lamp nobody reaches from inside, and does not move.
             p.Controls.Add(new ControlProfile { Name = Ignition.Auto, Kind = "toggle", Path = "lamp_reverse", Action = Ignition.Auto, Source = Ignition.Auto, Angle = 0f });
+            // Chassis's own glovebox: it swings the lid, opens the slots, and saves and shares what is inside.
+            p.Controls.Add(new ControlProfile { Name = "glovebox", Label = "Glovebox", Kind = "button", Path = "glovebox_lid", Action = "glovebox", Axis = Vector3.forward, Press = 0.004f });
             for (int i = 0; i < v.Seats.Length; i++)
             {
                 var spot = file.Find("seat_" + i);
