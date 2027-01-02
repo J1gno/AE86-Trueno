@@ -3,7 +3,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>AE86Trueno</AssemblyName>
     <RootNamespace>AE86Trueno</RootNamespace>
-    <Version>1.0.4</Version>
+    <Version>1.0.5</Version>
     <Authors>J1gno</Authors>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>

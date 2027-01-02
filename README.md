@@ -27,7 +27,7 @@ A drivable AE86 for **Schedule I**. Deliver in it, drift it, and make it yours. 
 - **The paper cup of water** on the dash, which sloshes as you drive
 - **A trunk that opens** and shows what's inside
 - **A glovebox that opens**, with 3 slots of its own
-- **A key in the ignition:** turn it to start or stop the engine. Get out with the key on and the engine keeps running
+- **A key in the ignition:** turn it to start or stop the engine. Only the driver can turn it. Get out with the key on and the engine keeps running
 - **A hood that opens** on a detailed twin cam engine with turning belts, pulleys and fan. The hood closes when you drive off
 - **Sounds from Initial D:** engine, starter and the speed chime above 105 km/h
 - **Easy on your PC:** about 35,000 triangles up close, 52,000 more only while the hood is open, simpler versions further away, and less than 1 MB of textures
@@ -98,7 +98,7 @@ Performance upgrades change how the car drives, never how it looks.
 
 ## Good to know
 
-- **Co-op:** tested with two players on one PC, driving each other's cars and riding along, but not yet over the internet. Every player needs the same version.
+- **Co-op:** tested with two players, also over the internet. Every player needs the same version.
 - **Borrowed cars:** a friend who drives your AE86 can pick the drive mode too. It goes back to yours when they get out.
 - **Updates:** ModManagerPlus tells you when a new version is on Nexus Mods, if you turn on its update check. It never downloads anything by itself.
 - **Found a bug?** [Open an issue](https://github.com/J1gno/AE86-Trueno/issues) and attach `MelonLoader\Latest.log`.
